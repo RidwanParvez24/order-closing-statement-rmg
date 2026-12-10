@@ -1,0 +1,870 @@
+// 33 measures exported from the Order Closing Statement model
+
+// ---------------------------------------------
+MEASURE 'GREY WIP' =
+[GREY IN HAND (KNITTING)]
+
+// ---------------------------------------------
+MEASURE 'GREY STOCK' =
+[GREY IN HAND (GREY STORE)]
+
+// ---------------------------------------------
+MEASURE 'TOTAL GREY LEFTOVER' =
+[GREY WIP] + [GREY STOCK]
+
+// ---------------------------------------------
+MEASURE 'FINISH WIP' =
+[FINISH FABRIC IN HAND (DF)] + [FINISH FABRIC IN HAND (CUTTING)]
+
+// ---------------------------------------------
+MEASURE 'FINISH STOCK' =
+[FINISH FABRIC IN HAND (FINISH STORE)]
+
+// ---------------------------------------------
+MEASURE 'TOTAL FINISH LEFTOVER' =
+[FINISH WIP] + [FINISH STOCK]
+
+// ---------------------------------------------
+MEASURE 'YARN LOSS VARIANCE %' =
+[ACTUAL YARN LOSS%] - [KNITTING APPROVED PROCESS LOSS %]
+
+// ---------------------------------------------
+MEASURE 'DF LOSS VARIANCE %' =
+[DF ACTUAL PROCESS LOSS %] - [DF APPROVED PROCESS LOSS %]
+
+// ---------------------------------------------
+MEASURE 'EXCESS CUT %' =
+DIVIDE([ACTUAL CUTTING QTY] - [TOTAL ORDER QTY], [TOTAL ORDER QTY])
+
+// ---------------------------------------------
+MEASURE 'EXCESS CUT SOP %' =
+DIVIDE([TOTAL PLAN CUT (PCS)] - [TOTAL ORDER QTY], [TOTAL ORDER QTY])
+
+// ---------------------------------------------
+MEASURE 'SEWING REJECT QTY' =
+[TOTAL SEWING INPUT] - [TOTAL SEWING OUTPUT]
+
+// ---------------------------------------------
+MEASURE 'SEWING REJECT %' =
+DIVIDE([SEWING REJECT QTY], [TOTAL SEWING INPUT])
+
+// ---------------------------------------------
+MEASURE 'SEWING REJECT SOP %' =
+DIVIDE(SUMX(VALUES(Order_Closing[JOB NUMBER]), [TOTAL SEWING INPUT] * CALCULATE(MAX(Order_Closing[SWEEING  REJECTION % (SOP)]))), [TOTAL SEWING INPUT])
+
+// ---------------------------------------------
+MEASURE 'CONSUMPTION VARIANCE PER DZN' =
+[ACTUAL CUTTING CONSUMPTION PER DZN] - [BOOKING CUTTING CONSUMPTION PER DZN]
+
+// ---------------------------------------------
+MEASURE 'CONSUMPTION VARIANCE %' =
+DIVIDE([CONSUMPTION VARIANCE PER DZN], [BOOKING CUTTING CONSUMPTION PER DZN])
+
+// ---------------------------------------------
+MEASURE 'FABRIC OVER/SAVED (KG)' =
+[NET FINISH FABRIC CONSUME BY CUTTING (KG)] - [BOOKING FABRIC CONSUMPTION (KG)]
+
+// ---------------------------------------------
+MEASURE 'YARN COLOR' =
+IF([YARN LOSS VARIANCE %] > 0, "#1565C0", "#4FD1C5")
+
+// ---------------------------------------------
+MEASURE 'DF COLOR' =
+IF([DF LOSS VARIANCE %] > 0, "#1565C0", "#4FD1C5")
+
+// ---------------------------------------------
+MEASURE 'EXCESS CUT COLOR' =
+SWITCH(TRUE(), [EXCESS CUT %] < 0, "#7CC0FF", [EXCESS CUT %] > [EXCESS CUT SOP %], "#1565C0", "#4FD1C5")
+
+// ---------------------------------------------
+MEASURE 'SEWING REJECT COLOR' =
+IF([SEWING REJECT %] > [SEWING REJECT SOP %], "#1565C0", "#4FD1C5")
+
+// ---------------------------------------------
+MEASURE 'CONSUMPTION COLOR' =
+IF([CONSUMPTION VARIANCE PER DZN] > 0, "#1565C0", "#4FD1C5")
+
+// ---------------------------------------------
+MEASURE 'CONSUMPTION STATUS' =
+IF([FABRIC OVER/SAVED (KG)] > 0, "▲ Over " & FORMAT([FABRIC OVER/SAVED (KG)], "#,0") & " kg", "▼ Saved " & FORMAT(ABS([FABRIC OVER/SAVED (KG)]), "#,0") & " kg")
+
+// ---------------------------------------------
+MEASURE 'KEY STORY HTML' =
+VAR cRed = "#111A2E"
+VAR cAlert = "#D92D20"
+VAR cBg = "#F4F7FC"
+VAR cWhite = "#FFFFFF"
+VAR cTeal = "#111A2E"
+VAR cText = "#000000"
+VAR cGreen = "#4FD1C5"
+VAR cNeutral = "#7CC0FF"
+VAR cNull = "#CCCCCC"
+VAR gWip = [GREY WIP]
+VAR gStk = [GREY STOCK]
+VAR gTot = gWip + gStk
+VAR fDF = [FINISH FABRIC IN HAND (DF)]
+VAR fCut = [FINISH FABRIC IN HAND (CUTTING)]
+VAR fStk = [FINISH STOCK]
+VAR fWip = fDF + fCut
+VAR fTot = fWip + fStk
+VAR wGWip = FORMAT(DIVIDE(gWip, gTot) * 100, "0") & "%"
+VAR wGStk = FORMAT(DIVIDE(gStk, gTot) * 100, "0") & "%"
+VAR wFDF = FORMAT(DIVIDE(fDF, fTot) * 100, "0") & "%"
+VAR wFCut = FORMAT(DIVIDE(fCut, fTot) * 100, "0") & "%"
+VAR wFStk = FORMAT(DIVIDE(fStk, fTot) * 100, "0") & "%"
+VAR yA = [ACTUAL YARN LOSS%]
+VAR yS = [KNITTING APPROVED PROCESS LOSS %]
+VAR dA = [DF ACTUAL PROCESS LOSS %]
+VAR dS = [DF APPROVED PROCESS LOSS %]
+VAR cA = [EXCESS CUT %]
+VAR cS = [EXCESS CUT SOP %]
+VAR sA = [SEWING REJECT %]
+VAR sS = [SEWING REJECT SOP %]
+VAR bk = [BOOKING CUTTING CONSUMPTION PER DZN]
+VAR ac = [ACTUAL CUTTING CONSUMPTION PER DZN]
+VAR kg = [FABRIC OVER/SAVED (KG)]
+VAR cvP = DIVIDE(ac - bk, bk)
+VAR mx = MAX(bk, ac)
+VAR wBk = FORMAT(DIVIDE(bk, mx) * 100, "0") & "%"
+VAR wAc = FORMAT(DIVIDE(ac, mx) * 100, "0") & "%"
+VAR cY = IF(yA > yS, cAlert, cGreen)
+VAR cD = IF(dA > dS, cAlert, cGreen)
+VAR cC = IF(cA < 0, cText, IF(cA > cS, cAlert, cGreen))
+VAR bC = IF(cA < 0, cNeutral, cC)
+VAR cSw = IF(sA > sS, cAlert, cGreen)
+VAR cK = IF(kg > 0, cAlert, cGreen)
+VAR ots = [ORDER-TO-SHIP %]
+VAR cOTS = IF(ots >= 1, cGreen, IF(ots >= 0.97, cText, cAlert))
+VAR bOTS = IF(ots >= 1, cWhite, IF(ots >= 0.97, cNeutral, cWhite))
+VAR onT = [ON TIME %]
+VAR cOnT = IF(onT >= 0.9, cGreen, cAlert)
+VAR Sec = "font-size:11px;font-weight:800;color:" & cWhite & ";background:" & cRed & ";letter-spacing:.5px;align-self:flex-start;padding:1px 10px;border-radius:10px;line-height:16px;"
+VAR Box = "background:" & cWhite & ";border:1px solid " & cNull & ";border-radius:8px;padding:6px 8px;box-sizing:border-box;min-width:0;overflow:hidden;"
+VAR Lbl = "font-size:10px;font-weight:700;color:" & cText & ";text-transform:uppercase;letter-spacing:.2px;white-space:nowrap;"
+VAR Num = "font-size:20px;font-weight:800;line-height:1.15;"
+VAR Rw = "display:flex;gap:6px;"
+VAR Inner = "flex:1;background:" & cBg & ";border-radius:6px;padding:5px 6px;min-width:0;"
+VAR Sb = "font-size:11px;font-weight:600;color:" & cText & ";white-space:nowrap;"
+VAR Qty = "margin-top:4px;padding-top:3px;border-top:1px dashed " & cNull & ";font-size:11px;font-weight:700;color:" & cText & ";white-space:nowrap;"
+VAR T4 = "flex:1;display:flex;flex-direction:column;justify-content:center;"
+VAR T2 = "flex:1;display:flex;flex-direction:column;justify-content:space-between;"
+VAR KpiYarn = "<div style='" & Box & T4 & "border-top:5px solid " & cY & ";'><div style='" & Lbl & "'>Yarn Loss</div><div style='" & Num & "color:" & cY & ";'>" & FORMAT(yA, "0.0%") & "</div><div style='" & Sb & "'>SOP " & FORMAT(yS, "0.0%") & " &nbsp; " & IF(yA > yS, "&#9650; ", "&#9660; ") & FORMAT(ABS(yA - yS), "0.0%") & "</div><div style='" & Qty & "'>Loss: " & FORMAT([ACTUAL YARN LOSS (KG)], "#,0") & " kg &nbsp;|&nbsp; SOP " & FORMAT([KNITTING APPROVED PROCESS LOSS (KG)], "#,0") & " kg</div></div>"
+VAR KpiDF = "<div style='" & Box & T4 & "border-top:5px solid " & cD & ";'><div style='" & Lbl & "'>Dyeing (DF) Loss</div><div style='" & Num & "color:" & cD & ";'>" & FORMAT(dA, "0.0%") & "</div><div style='" & Sb & "'>SOP " & FORMAT(dS, "0.0%") & " &nbsp; " & IF(dA > dS, "&#9650; ", "&#9660; ") & FORMAT(ABS(dA - dS), "0.0%") & "</div><div style='" & Qty & "'>Loss: " & FORMAT([DF ACTUAL LOSS (KG)], "#,0") & " kg &nbsp;|&nbsp; SOP " & FORMAT([DF APPROVED PROCESS LOSS (KG)], "#,0") & " kg</div></div>"
+VAR KpiCut = "<div style='" & Box & T4 & "border-top:5px solid " & bC & ";" & IF(cA < 0, "background:" & cNeutral & ";", "") & "'><div style='" & Lbl & "'>Excess Cut</div><div style='" & Num & "color:" & cC & ";'>" & FORMAT(cA, "0.0%") & "</div><div style='" & Sb & "'>Allowance " & FORMAT(cS, "0.0%") & IF(cA < 0, " &nbsp; <b>Short cut!</b>", "") & "</div><div style='" & Qty & "'>Extra cut: " & FORMAT([ACTUAL CUTTING QTY] - [TOTAL ORDER QTY], "#,0") & " pcs &nbsp;|&nbsp; Allow " & FORMAT([TOTAL PLAN CUT (PCS)] - [TOTAL ORDER QTY], "#,0") & " pcs</div></div>"
+VAR KpiSew = "<div style='" & Box & T4 & "border-top:5px solid " & cSw & ";'><div style='" & Lbl & "'>Sewing Reject</div><div style='" & Num & "color:" & cSw & ";'>" & FORMAT(sA, "0.0%") & "</div><div style='" & Sb & "'>SOP " & FORMAT(sS, "0.0%") & " &nbsp; " & IF(sA > sS, "&#9650; ", "&#9660; ") & FORMAT(ABS(sA - sS), "0.0%") & "</div><div style='" & Qty & "'>Reject: " & FORMAT([SEWING REJECT QTY], "#,0") & " pcs &nbsp;|&nbsp; SOP " & FORMAT(sS * [TOTAL SEWING INPUT], "#,0") & " pcs</div></div>"
+VAR S1 = "<div style='" & Box & "flex:0.6;text-align:center;display:flex;flex-direction:column;justify-content:center;'><div style='" & Lbl & "'>Finishing Input</div><div style='font-size:17px;font-weight:800;'>" & FORMAT([FINISHING(RMG) RECEIVE], "#,0") & "</div></div>"
+VAR S2 = "<div style='" & Box & "flex:0.6;text-align:center;display:flex;flex-direction:column;justify-content:center;'><div style='" & Lbl & "'>Ex-Factory</div><div style='font-size:17px;font-weight:800;'>" & FORMAT([EX FACTORY], "#,0") & "</div></div>"
+VAR S3 = "<div style='" & Box & "flex:0.6;text-align:center;display:flex;flex-direction:column;justify-content:center;'><div style='" & Lbl & "'>Total Excess</div><div style='font-size:17px;font-weight:800;color:" & cTeal & ";'>" & FORMAT([EXCESS SHIPMENT], "#,0") & "</div><div style='font-size:10px;'>" & FORMAT([TOTAL EXCESS %], "0.0%") & "</div></div>"
+VAR S4 = "<div style='" & Box & "flex:0.6;text-align:center;display:flex;flex-direction:column;justify-content:center;'><div style='" & Lbl & "'>Leftover Garments</div><div style='font-size:17px;font-weight:800;color:" & cRed & ";'>" & FORMAT([LEFTOVER GMTS], "#,0") & "</div><div style='font-size:10px;'>" & FORMAT([LEFTOVER GMTS %], "0.0%") & "</div></div>"
+VAR Flow = "<div style='" & Box & "flex:5;display:flex;gap:6px;align-items:center;justify-content:space-around;'>" & "<div style='text-align:center;'><div style='" & Lbl & "'>Order</div><div style='font-weight:700;'>" & FORMAT([TOTAL ORDER QTY], "#,0") & "</div></div>" & "<div style='text-align:center;color:" & cTeal & ";'><div style='font-size:18px;font-weight:800;'>" & FORMAT([ORDER-TO-CUT %], "0.0%") & "</div><div style='font-size:14px;line-height:1;'>&#8594;</div><div style='font-size:9px;'>ORDER-TO-CUT</div></div>" & "<div style='text-align:center;'><div style='" & Lbl & "'>Cut</div><div style='font-weight:700;'>" & FORMAT([ACTUAL CUTTING QTY], "#,0") & "</div></div>" & "<div style='text-align:center;color:" & cTeal & ";'><div style='font-size:18px;font-weight:800;'>" & FORMAT([CUT-TO-SHIP %], "0.0%") & "</div><div style='font-size:14px;line-height:1;'>&#8594;</div><div style='font-size:9px;'>CUT-TO-SHIP</div></div>" & "<div style='text-align:center;'><div style='" & Lbl & "'>Shipped</div><div style='font-weight:700;'>" & FORMAT([EX FACTORY], "#,0") & "</div></div>" & "<div style='text-align:center;border-left:2px solid " & cNull & ";padding:4px 14px;background:" & bOTS & ";border-radius:6px;'><div style='" & Lbl & "'>Order-to-Ship</div><div style='font-size:26px;font-weight:800;color:" & cOTS & ";'>" & FORMAT(ots, "0.0%") & "</div></div></div>"
+VAR jobTxt = IF(HASONEVALUE(Order_Closing[JOB NUMBER]), VALUES(Order_Closing[JOB NUMBER]), FORMAT(DISTINCTCOUNT(Order_Closing[JOB NUMBER]), "#,0") & " Jobs")
+VAR buyTxt = IF(HASONEVALUE(Order_Closing[BUYER BRAND]), VALUES(Order_Closing[BUYER BRAND]), IF(ISFILTERED(Order_Closing[BUYER BRAND]), "Multiple Buyers", "All Buyers"))
+VAR styTxt = IF(HASONEVALUE(Order_Closing[STYLE NAME]), VALUES(Order_Closing[STYLE NAME]), "")
+VAR nBad = (yA > yS) + (dA > dS) + (cA > cS || cA < 0) + (sA > sS) + (kg > 0)
+VAR statTxt = IF(nBad = 0, "ALL ON TARGET", nBad & " OF 5 NEED ACTION")
+VAR statClr = IF(nBad = 0, cGreen, IF(nBad <= 2, cText, cAlert))
+VAR statBg = IF(nBad = 0, cWhite, IF(nBad <= 2, cNeutral, cWhite))
+VAR Chip = "background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);padding:2px 10px;border-radius:10px;white-space:nowrap;"
+VAR Header = "<div style='background:" & cRed & ";color:" & cWhite & ";padding:6px 12px;border-radius:10px;border:2px solid #111A2E;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;'>" &
+"<span style='font-size:17px;font-weight:800;letter-spacing:1px;margin-right:6px;'>KEY STORY</span>" &
+"<span style='" & Chip & "'>Job: <b>" & jobTxt & "</b></span>" &
+"<span style='" & Chip & "'>Buyer: <b>" & buyTxt & "</b></span>" &
+IF(styTxt <> "", "<span style='" & Chip & "max-width:220px;overflow:hidden;text-overflow:ellipsis;'>Style: <b>" & styTxt & "</b></span>", "") &
+"<span style='" & Chip & "'>Closed: <b>" & FORMAT([TOTAL CLOSED JOBS], "#,0") & "</b></span>" &
+"<span style='" & Chip & "'>Order: <b>" & FORMAT([TOTAL ORDER QTY], "#,0") & " pcs</b></span>" &
+"<span style='margin-left:auto;" & Chip & "background:" & cWhite & ";color:" & cOnT & ";'>On-Time <b>" & FORMAT(onT, "0%") & "</b></span>" &
+"<span style='" & Chip & "background:" & statBg & ";color:" & statClr & ";font-weight:800;'>" & IF(nBad = 0, "&#10004; ", "&#9888; ") & statTxt & "</span>" &
+"</div>"
+VAR Grey = "<div style='" & Box & T2 & "border-left:5px solid " & cTeal & ";'><div style='display:flex;justify-content:space-between;'><span style='" & Lbl & "font-weight:700;'>Grey Fabric</span><span style='" & Sb & "'>Total <b>" & FORMAT(gTot, "#,0") & " kg</b></span></div><div style='" & Rw & "margin-top:6px;'><div style='" & Inner & "border-left:3px solid " & cRed & ";'><div style='" & Lbl & "'>WIP - Knitting</div><div style='" & Num & "color:" & cRed & ";'>" & FORMAT(gWip, "#,0") & " <span style='font-size:11px;'>kg</span></div></div><div style='" & Inner & "border-left:3px solid " & cTeal & ";'><div style='" & Lbl & "'>Stock - Grey Store</div><div style='" & Num & "color:" & cTeal & ";'>" & FORMAT(gStk, "#,0") & " <span style='font-size:11px;'>kg</span></div></div></div><div style='display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:8px;background:" & cNull & ";'><div style='width:" & wGWip & ";background:" & cRed & ";'></div><div style='width:" & wGStk & ";background:" & cTeal & ";'></div></div><div style='font-size:10px;margin-top:3px;'><span style='color:" & cRed & ";'>&#9632;</span> WIP " & wGWip & " &nbsp; <span style='color:" & cTeal & ";'>&#9632;</span> Grey Store " & wGStk & "</div></div>"
+VAR Finish = "<div style='" & Box & T2 & "border-left:5px solid " & cTeal & ";'><div style='display:flex;justify-content:space-between;'><span style='" & Lbl & "font-weight:700;'>Finish Fabric</span><span style='" & Sb & "'>Total <b>" & FORMAT(fTot, "#,0") & " kg</b></span></div><div style='" & Rw & "margin-top:6px;'><div style='" & Inner & "border-left:3px solid " & cRed & ";'><div style='" & Lbl & "'>WIP - Dyeing + Cutting</div><div style='" & Num & "color:" & cRed & ";'>" & FORMAT(fWip, "#,0") & " <span style='font-size:11px;'>kg</span></div></div><div style='" & Inner & "border-left:3px solid " & cTeal & ";'><div style='" & Lbl & "'>Stock - Finish Store</div><div style='" & Num & "color:" & cTeal & ";'>" & FORMAT(fStk, "#,0") & " <span style='font-size:11px;'>kg</span></div></div></div><div style='display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:8px;background:" & cNull & ";'><div style='width:" & wFDF & ";background:" & cRed & ";'></div><div style='width:" & wFCut & ";background:" & cNeutral & ";'></div><div style='width:" & wFStk & ";background:" & cTeal & ";'></div></div><div style='font-size:10px;margin-top:3px;'><span style='color:" & cRed & ";'>&#9632;</span> Dyeing " & FORMAT(fDF, "#,0") & " kg &nbsp; <span style='color:#7CC0FF;'>&#9632;</span> Cutting " & FORMAT(fCut, "#,0") & " kg &nbsp; <span style='color:" & cTeal & ";'>&#9632;</span> Finish Store " & FORMAT(fStk, "#,0") & " kg</div></div>"
+VAR Cons = "<div style='" & Box & "border:2px solid " & cK & ";flex:1;display:flex;gap:16px;align-items:center;'><div style='flex:0 0 26%;text-align:center;border-right:1px solid " & cNull & ";'><div style='" & Lbl & "'>Fabric " & IF(kg > 0, "Over Used", "Saved") & "</div><div style='font-size:24px;font-weight:800;color:" & cK & ";'>" & IF(kg > 0, "&#9650; ", "&#9660; ") & FORMAT(ABS(kg), "#,0") & " <span style='font-size:13px;'>kg</span></div><div style='font-size:12px;color:" & cK & ";font-weight:700;'>" & FORMAT(cvP, "+0.0%;-0.0%") & " vs booking</div></div><div style='flex:1;'><div style='" & Sb & "'>Booking consumption / dzn <b style='float:right;'>" & FORMAT(bk, "0.00") & "</b></div><div style='height:9px;background:" & cBg & ";border-radius:6px;margin:2px 0 4px;'><div style='height:9px;width:" & wBk & ";background:" & cTeal & ";border-radius:6px;'></div></div><div style='" & Sb & "'>Actual consumption / dzn <b style='float:right;color:" & cK & ";'>" & FORMAT(ac, "0.00") & "</b></div><div style='height:9px;background:" & cBg & ";border-radius:6px;margin-top:3px;'><div style='height:9px;width:" & wAc & ";background:" & cK & ";border-radius:6px;'></div></div><div style='font-size:10px;margin-top:6px;'>Booked " & FORMAT([BOOKING FABRIC CONSUMPTION (KG)], "#,0") & " kg &nbsp;|&nbsp; Consumed " & FORMAT([NET FINISH FABRIC CONSUME BY CUTTING (KG)], "#,0") & " kg</div></div></div>"
+RETURN
+"<div style='font-family:Segoe UI;width:1280px;height:570px;max-width:100%;box-sizing:border-box;overflow:hidden;background:" & cBg & ";padding:6px;border-radius:10px;color:" & cText & ";display:flex;flex-direction:column;gap:4px;'>" &
+Header &
+"<div style='" & Sec & "'>1. GARMENTS &amp; SHIPMENT</div>" &
+"<div style='" & Rw & "flex:0.85;min-height:0;'>" & Flow & S1 & S2 & S3 & S4 & "</div>" &
+"<div style='" & Sec & "'>2. FABRIC LEFTOVER</div>" &
+"<div style='" & Rw & "flex:1;min-height:0;'>" & Grey & Finish & "</div>" &
+"<div style='" & Sec & "'>3. FABRIC CONSUMPTION</div>" &
+"<div style='" & Rw & "flex:0.85;min-height:0;'>" & Cons & "</div>" &
+"<div style='" & Sec & "'>4. PROCESS LOSS vs SOP</div>" &
+"<div style='" & Rw & "flex:0.8;min-height:0;'>" & KpiYarn & KpiDF & KpiCut & KpiSew & "</div>" &
+"</div>"
+
+// ---------------------------------------------
+MEASURE 'LOSS ANALYSIS HTML' =
+VAR cRed = "#111A2E"
+VAR cInk = "#060B16"
+VAR cMuted = "#5B6770"
+VAR cLine = "#B6C7E0"
+VAR cBg = "#F4F7FC"
+VAR cTeal = "#111A2E"
+VAR cTeal2 = "#3DA5FF"
+VAR cGood = "#067647"
+VAR cGoodBg = "#ECFDF3"
+VAR cBad = "#D92D20"
+VAR cBadBg = "#FEF3F2"
+VAR cWarn = "#B54708"
+VAR cWarnBg = "#FFFAEB"
+VAR cRed2 = "#7CC0FF"
+VAR cZ1 = "#FFFFFF"
+VAR cZ2 = "#B6C7E0"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR Panel = "background:#FFFFFF;border:1px solid " & cLine & ";border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;min-width:0;min-height:0;"
+VAR Hdr = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:" & cRed & ";flex:0 0 auto;"
+VAR HdrT = "font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#FFFFFF;border-left:3px solid #FFFFFF;padding-left:8px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;"
+VAR Meta = "font-size:10px;font-weight:600;color:#FFFFFF;opacity:.9;white-space:nowrap;"
+VAR Body = "flex:1;min-height:0;display:flex;flex-direction:column;padding:4px 10px 6px;"
+VAR RwT = "display:grid;align-items:center;gap:6px;font-size:11px;font-weight:600;flex:0 0 38px;overflow:hidden;border-bottom:1px solid " & cBg & ";"
+VAR RwB = "display:grid;align-items:center;gap:6px;font-size:11px;font-weight:700;flex:0 0 26px;overflow:hidden;background:" & cTeal & ";color:#FFFFFF;border-radius:4px;padding:0 6px;margin-top:4px;"
+VAR Fit = "flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;scrollbar-width:thin;scrollbar-gutter:stable;"
+VAR Nm = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;min-width:0;"
+VAR Th = "display:grid;gap:6px;padding-right:10px;font-size:9px;font-weight:700;letter-spacing:.3px;color:" & cMuted & ";text-transform:uppercase;white-space:nowrap;padding-top:4px;padding-bottom:4px;border-bottom:1px solid " & cLine & ";"
+VAR Lg = "font-size:9px;color:" & cMuted & ";padding-top:5px;border-top:1px solid " & cLine & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;"
+VAR Dot = "display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px;"
+VAR G1 = "grid-template-columns:minmax(60px,1.15fr) repeat(4,minmax(0,1fr));"
+VAR G3 = "grid-template-columns:minmax(64px,1.1fr) minmax(0,2fr) 58px;"
+VAR G4 = "grid-template-columns:20px minmax(0,1fr) minmax(0,1.5fr) 44px;"
+VAR G5 = "grid-template-columns:minmax(90px,1.2fr) minmax(0,3fr) 90px;"
+VAR Cx = "text-align:center;border-radius:5px;padding:0;line-height:18px;white-space:nowrap;overflow:hidden;font-size:10px;"
+VAR Sp = "color:" & cMuted & ";font-size:9px;"
+VAR Bar = "display:flex;height:14px;background:" & cBg & ";border-radius:3px;overflow:hidden;"
+VAR BarW = "display:flex;height:14px;background:rgba(255,255,255,.75);border-radius:3px;overflow:hidden;"
+VAR Sg = "color:#FFFFFF;font-size:8.5px;font-weight:700;line-height:14px;text-align:center;overflow:hidden;white-space:nowrap;"
+VAR CBar = "display:flex;align-items:center;height:14px;"
+VAR CSg = "height:14px;border-radius:3px;color:#FFFFFF;font-size:9px;font-weight:700;line-height:14px;padding:0 6px;box-sizing:border-box;white-space:nowrap;overflow:hidden;"
+VAR B =
+    FILTER(
+        ADDCOLUMNS(
+            VALUES(Order_Closing[BUYER BRAND]),
+            "@nm", SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(Order_Closing[BUYER BRAND], "&", "&amp;"), "<", "&lt;"), "'", "&#39;"),
+            "@ord", [TOTAL ORDER QTY],
+            "@yA", [ACTUAL YARN LOSS%], "@yS", [KNITTING APPROVED PROCESS LOSS %],
+            "@dA", [DF ACTUAL PROCESS LOSS %], "@dS", [DF APPROVED PROCESS LOSS %],
+            "@cA", [EXCESS CUT %], "@cS", [EXCESS CUT SOP %],
+            "@sA", [SEWING REJECT %], "@sS", [SEWING REJECT SOP %],
+            "@gW", [GREY WIP], "@gS", [GREY STOCK],
+            "@fW", [FINISH WIP], "@fS", [FINISH STOCK]
+        ),
+        [@ord] > 0
+    )
+VAR BS =
+    FILTER(
+        ADDCOLUMNS(
+            VALUES(Order_Closing[STYLE NAME]),
+            "@nm", SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(Order_Closing[STYLE NAME], "&", "&amp;"), "<", "&lt;"), "'", "&#39;"),
+            "@ord", [TOTAL ORDER QTY],
+            "@yA", [ACTUAL YARN LOSS%], "@yS", [KNITTING APPROVED PROCESS LOSS %],
+            "@dA", [DF ACTUAL PROCESS LOSS %], "@dS", [DF APPROVED PROCESS LOSS %],
+            "@cA", [EXCESS CUT %], "@cS", [EXCESS CUT SOP %],
+            "@sA", [SEWING REJECT %], "@sS", [SEWING REJECT SOP %]
+        ),
+        [@ord] > 0
+    )
+VAR P1Rows =
+    CONCATENATEX(
+        TOPN(60, B, [@ord], DESC, [@nm], ASC),
+        "<div style='" & RwT & G1 & "'><div style='" & Nm & "' title='" & [@nm] & "'>" & [@nm] & "</div>" &
+        "<div style='" & Cx & "background:" & IF([@yA] > [@yS], cBadBg, cGoodBg) & ";color:" & IF([@yA] > [@yS], cBad, cGood) & ";'><b>" & FORMAT([@yA], "0.0%") & "</b> <span style='" & Sp & "'>/ " & FORMAT([@yS], "0.0%") & "</span></div>" &
+        "<div style='" & Cx & "background:" & IF([@dA] > [@dS], cBadBg, cGoodBg) & ";color:" & IF([@dA] > [@dS], cBad, cGood) & ";'><b>" & FORMAT([@dA], "0.0%") & "</b> <span style='" & Sp & "'>/ " & FORMAT([@dS], "0.0%") & "</span></div>" &
+        "<div style='" & Cx & "background:" & IF([@cA] < 0, cWarnBg, IF([@cA] > [@cS], cBadBg, cGoodBg)) & ";color:" & IF([@cA] < 0, cWarn, IF([@cA] > [@cS], cBad, cGood)) & ";'><b>" & FORMAT([@cA], "0.0%") & "</b> <span style='" & Sp & "'>/ " & FORMAT([@cS], "0.0%") & "</span></div>" &
+        "<div style='" & Cx & "background:" & IF([@sA] > [@sS], cBadBg, cGoodBg) & ";color:" & IF([@sA] > [@sS], cBad, cGood) & ";'><b>" & FORMAT([@sA], "0.0%") & "</b> <span style='" & Sp & "'>/ " & FORMAT([@sS], "0.0%") & "</span></div></div>",
+        "", [@ord], DESC
+    )
+VAR P2Rows =
+    CONCATENATEX(
+        TOPN(60, BS, [@ord], DESC, [@nm], ASC),
+        "<div style='" & RwT & G1 & "'><div style='" & Nm & "' title='" & [@nm] & "'>" & [@nm] & "</div>" &
+        "<div style='" & Cx & "background:" & IF([@yA] > [@yS], cBadBg, cGoodBg) & ";color:" & IF([@yA] > [@yS], cBad, cGood) & ";'><b>" & FORMAT([@yA], "0.0%") & "</b> <span style='" & Sp & "'>/ " & FORMAT([@yS], "0.0%") & "</span></div>" &
+        "<div style='" & Cx & "background:" & IF([@dA] > [@dS], cBadBg, cGoodBg) & ";color:" & IF([@dA] > [@dS], cBad, cGood) & ";'><b>" & FORMAT([@dA], "0.0%") & "</b> <span style='" & Sp & "'>/ " & FORMAT([@dS], "0.0%") & "</span></div>" &
+        "<div style='" & Cx & "background:" & IF([@cA] < 0, cWarnBg, IF([@cA] > [@cS], cBadBg, cGoodBg)) & ";color:" & IF([@cA] < 0, cWarn, IF([@cA] > [@cS], cBad, cGood)) & ";'><b>" & FORMAT([@cA], "0.0%") & "</b> <span style='" & Sp & "'>/ " & FORMAT([@cS], "0.0%") & "</span></div>" &
+        "<div style='" & Cx & "background:" & IF([@sA] > [@sS], cBadBg, cGoodBg) & ";color:" & IF([@sA] > [@sS], cBad, cGood) & ";'><b>" & FORMAT([@sA], "0.0%") & "</b> <span style='" & Sp & "'>/ " & FORMAT([@sS], "0.0%") & "</span></div></div>",
+        "", [@ord], DESC
+    )
+VAR LossHead = "<div style='" & Th & G1 & "'><div>#NAME#</div><div style='text-align:center;'>Yarn</div><div style='text-align:center;'>Dyeing</div><div style='text-align:center;'>Excess cut</div><div style='text-align:center;'>Sewing</div></div>"
+VAR LossLeg = "<div style='" & Lg & "'>Actual / SOP <span style='" & Dot & "background:" & cBad & ";'></span>Over SOP<span style='" & Dot & "background:" & cGood & ";'></span>Within SOP<span style='" & Dot & "background:" & cWarn & ";'></span>Short cut</div>"
+VAR P1 =
+    "<div style='" & Panel & "grid-column:span 2;'><div style='" & Hdr & "'><span style='" & HdrT & "'>1 &middot; Process loss vs SOP by buyer</span><span style='" & Meta & "'>All buyers &middot; scroll</span></div>" &
+    "<div style='" & Body & "'>" & SUBSTITUTE(LossHead, "#NAME#", "Buyer") & "<div style='" & Fit & "'>" & P1Rows & "</div>" & LossLeg & "</div></div>"
+VAR P2 =
+    "<div style='" & Panel & "grid-column:span 2;'><div style='" & Hdr & "'><span style='" & HdrT & "'>2 &middot; Process loss vs SOP by style</span><span style='" & Meta & "'>All styles &middot; scroll</span></div>" &
+    "<div style='" & Body & "'>" & SUBSTITUTE(LossHead, "#NAME#", "Style") & "<div style='" & Fit & "'>" & P2Rows & "</div>" & LossLeg & "</div></div>"
+VAR S =
+    FILTER(
+        ADDCOLUMNS(
+            VALUES(Order_Closing[STYLE NAME]),
+            "@nm", SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(Order_Closing[STYLE NAME], "&", "&amp;"), "<", "&lt;"), "'", "&#39;"),
+            "@bk", [BOOKING CUTTING CONSUMPTION PER DZN],
+            "@ac", [ACTUAL CUTTING CONSUMPTION PER DZN]
+        ),
+        NOT ISBLANK([@bk]) && NOT ISBLANK([@ac]) && [@bk] > 0 && [@ac] > 0
+    )
+VAR S3 = TOPN(60, S, ABS([@ac] - [@bk]), DESC, [@nm], ASC)
+VAR P3Rows =
+    CONCATENATEX(
+        S3,
+        VAR mx = MAX([@bk], [@ac])
+        VAR wB = MAX(DIVIDE([@bk], mx) * 100, 30)
+        VAR wA = MAX(DIVIDE([@ac], mx) * 100, 30)
+        RETURN
+        "<div style='" & RwT & G3 & "'><div style='" & Nm & "' title='" & [@nm] & "'>" & [@nm] & "</div>" &
+        "<div style='display:flex;flex-direction:column;gap:3px;min-width:0;'>" &
+        "<div style='" & CBar & "'><div title='Booking: " & FORMAT([@bk], "0.00") & "' style='" & CSg & "width:" & FORMAT(wB, "0.0") & "%;background:" & cTeal & ";'>" & FORMAT([@bk], "0.00") & "</div></div>" &
+        "<div style='" & CBar & "'><div title='Actual: " & FORMAT([@ac], "0.00") & "' style='" & CSg & "width:" & FORMAT(wA, "0.0") & "%;background:" & IF([@ac] > [@bk], cBad, cGood) & ";'>" & FORMAT([@ac], "0.00") & "</div></div></div>" &
+        "<div style='text-align:right;font-weight:700;white-space:nowrap;font-size:10px;color:" & IF([@ac] > [@bk], cBad, cGood) & ";'>" & IF([@ac] > [@bk], "&#9650; +", "&#9660; ") & FORMAT([@ac] - [@bk], "0.00") & "</div></div>",
+        "", ABS([@ac] - [@bk]), DESC
+    )
+VAR P3 =
+    "<div style='" & Panel & "grid-column:span 2;'><div style='" & Hdr & "'><span style='" & HdrT & "'>3 &middot; Consumption per dzn by style</span><span style='" & Meta & "'>Gap vs booking</span></div>" &
+    "<div style='" & Body & "'><div style='" & Th & G3 & "'><div>Style</div><div>Booking vs actual (kg/dzn)</div><div style='text-align:right;'>Gap</div></div>" &
+    "<div style='" & Fit & "'>" & P3Rows & "</div>" &
+    "<div style='" & Lg & "'><span style='" & Dot & "margin-left:0;background:" & cTeal & ";'></span>Booking<span style='" & Dot & "background:" & cGood & ";'></span>Actual (below booking)<span style='" & Dot & "background:" & cBad & ";'></span>Actual (above booking) &middot; kg/dzn</div></div></div>"
+VAR LB = TOPN(60, FILTER(B, [@gW] + [@gS] + [@fW] + [@fS] > 0), [@gW] + [@gS] + [@fW] + [@fS], DESC, [@nm], ASC)
+VAR totLB = SUMX(LB, [@gW] + [@gS] + [@fW] + [@fS])
+VAR AllSt =
+    FILTER(
+        ADDCOLUMNS(
+            VALUES(Order_Closing[STYLE NAME]),
+            "#a", [GREY WIP], "#b", [GREY STOCK], "#c", [FINISH WIP], "#d", [FINISH STOCK]
+        ),
+        [#a] + [#b] + [#c] + [#d] > 0
+    )
+VAR mxLB = MAX(MAXX(AllSt, MAX([#a] + [#b], [#c] + [#d])), 1)
+VAR P4Rows =
+    CONCATENATEX(
+        LB,
+        VAR bn = Order_Closing[BUYER BRAND]
+        VAR StT =
+            FILTER(
+                CALCULATETABLE(
+                    ADDCOLUMNS(
+                        VALUES(Order_Closing[STYLE NAME]),
+                        "#sn", SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(Order_Closing[STYLE NAME], "&", "&amp;"), "<", "&lt;"), "'", "&#39;"),
+                        "#a", [GREY WIP], "#b", [GREY STOCK], "#c", [FINISH WIP], "#d", [FINISH STOCK]
+                    ),
+                    KEEPFILTERS(Order_Closing[BUYER BRAND] = bn)
+                ),
+                [#a] + [#b] + [#c] + [#d] > 0
+            )
+        VAR StRows =
+            CONCATENATEX(
+                StT,
+                VAR rk = RANKX(StT, [#a] + [#b] + [#c] + [#d], , DESC, Skip)
+                VAR zb = IF(MOD(rk, 2) = 1, cZ1, cZ2)
+                RETURN
+                "<div style='" & RwT & G5 & "padding:0 6px 0 14px;border-left:3px solid " & IF(MOD(rk, 2) = 1, cLine, cTeal2) & ";background:" & zb & ";'><div style='" & Nm & "' title='" & [#sn] & "'>&#8627; " & [#sn] & "</div>" &
+                "<div style='display:flex;flex-direction:column;gap:3px;min-width:0;'>" &
+                "<div style='" & IF(MOD(rk, 2) = 1, Bar, BarW) & "'><div title='Grey WIP: " & FORMAT([#a], "#,0") & " kg' style='" & Sg & "width:" & FORMAT(DIVIDE([#a], mxLB) * 100, "0.0") & "%;background:" & cBad & ";'>" & IF(DIVIDE([#a], mxLB) >= .12, FORMAT([#a], "#,0"), "") & "</div><div title='Grey store: " & FORMAT([#b], "#,0") & " kg' style='" & Sg & "width:" & FORMAT(DIVIDE([#b], mxLB) * 100, "0.0") & "%;background:" & cTeal & ";'>" & IF(DIVIDE([#b], mxLB) >= .12, FORMAT([#b], "#,0"), "") & "</div></div>" &
+                "<div style='" & IF(MOD(rk, 2) = 1, Bar, BarW) & "'><div title='Finish WIP: " & FORMAT([#c], "#,0") & " kg' style='" & Sg & "width:" & FORMAT(DIVIDE([#c], mxLB) * 100, "0.0") & "%;background:" & cRed2 & ";'>" & IF(DIVIDE([#c], mxLB) >= .12, FORMAT([#c], "#,0"), "") & "</div><div title='Finish store: " & FORMAT([#d], "#,0") & " kg' style='" & Sg & "width:" & FORMAT(DIVIDE([#d], mxLB) * 100, "0.0") & "%;background:" & cTeal2 & ";'>" & IF(DIVIDE([#d], mxLB) >= .12, FORMAT([#d], "#,0"), "") & "</div></div></div>" &
+                "<div style='text-align:right;font-size:9.5px;line-height:15px;white-space:nowrap;'><div><span style='color:" & cMuted & ";'>Grey</span> <b>" & FORMAT([#a] + [#b], "#,0") & "</b></div><div><span style='color:" & cMuted & ";'>Finish</span> <b>" & FORMAT([#c] + [#d], "#,0") & "</b></div></div></div>",
+                "", [#a] + [#b] + [#c] + [#d], DESC
+            )
+        RETURN
+        "<div style='" & RwB & G5 & "'><div style='" & Nm & "' title='" & [@nm] & "'>" & [@nm] & " <span style='font-size:9px;font-weight:600;opacity:.8;'>(" & COUNTROWS(StT) & " styles)</span></div><div></div>" &
+        "<div style='text-align:right;font-size:10px;white-space:nowrap;'><b>" & FORMAT([@gW] + [@gS] + [@fW] + [@fS], "#,0") & "</b> kg</div></div>" &
+        StRows,
+        "", [@gW] + [@gS] + [@fW] + [@fS], DESC
+    )
+VAR LeftHead = "<div style='" & Th & G5 & "'><div>Buyer / &#8627; style</div><div>Grey bar / finish bar (kg)</div><div style='text-align:right;'>Total kg</div></div>"
+VAR LeftLeg = "<div style='" & Lg & "'><span style='" & Dot & "margin-left:0;background:" & cBad & ";'></span>Grey WIP<span style='" & Dot & "background:" & cTeal & ";'></span>Grey store<span style='" & Dot & "background:" & cRed2 & ";'></span>Finish WIP<span style='" & Dot & "background:" & cTeal2 & ";'></span>Finish store</div>"
+VAR P4 =
+    "<div style='" & Panel & "grid-column:span 3;'><div style='" & Hdr & "'><span style='" & HdrT & "'>4 &middot; Fabric leftover by buyer &amp; style</span><span style='" & Meta & "'>" & FORMAT(totLB, "#,0") & " kg</span></div>" &
+    "<div style='" & Body & "'>" & LeftHead & "<div style='" & Fit & "'>" & P4Rows & "</div>" & LeftLeg & "</div></div>"
+VAR A0 =
+    ADDCOLUMNS(
+        VALUES(Order_Closing[STYLE NAME]),
+        "@nm", SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(Order_Closing[STYLE NAME], "&", "&amp;"), "<", "&lt;"), "'", "&#39;"),
+        "@buy", SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(CALCULATE(MAX(Order_Closing[BUYER BRAND])), "&", "&amp;"), "<", "&lt;"), "'", "&#39;"),
+        "@ord", [TOTAL ORDER QTY],
+        "@y", IF([ACTUAL YARN LOSS%] > [KNITTING APPROVED PROCESS LOSS %], 1, 0),
+        "@d", IF([DF ACTUAL PROCESS LOSS %] > [DF APPROVED PROCESS LOSS %], 1, 0),
+        "@c", IF([EXCESS CUT %] > [EXCESS CUT SOP %] || [EXCESS CUT %] < 0, 1, 0),
+        "@s", IF([SEWING REJECT %] > [SEWING REJECT SOP %], 1, 0),
+        "@k", IF([CONSUMPTION VARIANCE PER DZN] > 0, 1, 0),
+        "@ot", [ON TIME %]
+    )
+VAR A1 = FILTER(ADDCOLUMNS(A0, "@n", [@y] + [@d] + [@c] + [@s] + [@k]), [@n] > 0 && [@ord] > 0)
+VAR A2 = TOPN(60, A1, [@n] * 1000000000 + [@ord], DESC, [@nm], ASC)
+VAR nIssue = COUNTROWS(A1)
+VAR Chip = "display:inline-block;padding:1px 4px;margin-right:2px;border-radius:4px;font-size:8px;font-weight:700;letter-spacing:.2px;background:" & cBadBg & ";color:" & cBad & ";"
+VAR P6Rows =
+    CONCATENATEX(
+        A2,
+        "<div style='" & RwT & G4 & "'>" &
+        "<div style='height:18px;width:18px;border-radius:9px;text-align:center;line-height:18px;color:#FFFFFF;font-size:10px;font-weight:700;background:" & IF([@n] >= 3, cBad, IF([@n] = 2, cWarn, cTeal)) & ";'>" & [@n] & "</div>" &
+        "<div style='min-width:0;line-height:1.15;overflow:hidden;' title='" & [@nm] & " / " & [@buy] & "'><div style='" & Nm & "font-size:10.5px;'>" & [@nm] & "</div><div style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:" & cMuted & ";font-size:9px;font-weight:600;'>" & [@buy] & "</div></div>" &
+        "<div style='white-space:nowrap;overflow:hidden;min-width:0;'>" &
+        IF([@y] = 1, "<span style='" & Chip & "'>YARN</span>", "") &
+        IF([@d] = 1, "<span style='" & Chip & "'>DYEING</span>", "") &
+        IF([@c] = 1, "<span style='" & Chip & "'>CUT</span>", "") &
+        IF([@s] = 1, "<span style='" & Chip & "'>SEWING</span>", "") &
+        IF([@k] = 1, "<span style='" & Chip & "'>CONS</span>", "") & "</div>" &
+        "<div style='text-align:right;font-weight:700;font-size:10px;color:" & IF([@ot] >= 0.9, cGood, cBad) & ";'>" & FORMAT([@ot], "0%") & "</div></div>",
+        "", [@n] * 1000000000 + [@ord], DESC
+    )
+VAR P6 =
+    "<div style='" & Panel & "grid-column:span 3;'><div style='" & Hdr & "'><span style='" & HdrT & "'>5 &middot; Action list</span><span style='font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;color:" & cBad & ";background:" & cBadBg & ";white-space:nowrap;'>" & FORMAT(nIssue, "#,0") & " styles off target</span></div>" &
+    "<div style='" & Body & "'><div style='" & Th & G4 & "'><div>#</div><div>Style / buyer</div><div>Off-target areas</div><div style='text-align:right;'>On-time</div></div>" &
+    IF(nIssue = 0, "<div style='flex:1;display:flex;align-items:center;justify-content:center;color:" & cGood & ";font-weight:700;font-size:14px;'>&#10004; All styles on target</div>",
+        "<div style='" & Fit & "'>" & P6Rows & "</div>") &
+    "<div style='" & Lg & "'># = areas off target (red 3+, amber 2) &middot; CONS = consumption &middot; top 60</div></div></div>"
+RETURN
+"<style>@keyframes fxRow{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}@keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fx div[style*='flex:0 0 26px'],.fx div[style*='flex:0 0 38px']{animation:fxRow .65s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='height:14px']>div{transform-origin:left center;animation:fxGrow 1s cubic-bezier(.22,.61,.36,1) .2s both}.fx div[style*='border-radius:5px']{animation:fxPop .7s ease .12s both}</style><div class='fx' style='" & Font & "width:100%;height:575px;box-sizing:border-box;overflow:hidden;background:" & cBg & ";padding:8px;border-radius:12px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;'>" &
+P1 & P2 & P3 & P4 & P6 &
+"</div>"
+
+// ---------------------------------------------
+MEASURE 'KS 1 HEADER HTML' =
+VAR cRed = "#111A2E"
+VAR cRedDk = "#0D1526"
+VAR cInk = "#060B16"
+VAR cMuted = "#5B6770"
+VAR cLine = "#B6C7E0"
+VAR cBg = "#F4F7FC"
+VAR cTeal = "#111A2E"
+VAR cTeal2 = "#3DA5FF"
+VAR cGood = "#067647"
+VAR cGoodBg = "#ECFDF3"
+VAR cBad = "#D92D20"
+VAR cBadBg = "#FEF3F2"
+VAR cWarn = "#B54708"
+VAR cWarnBg = "#FFFAEB"
+VAR cYel = "#7CC0FF"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR Panel = "background:#FFFFFF;border:1px solid " & cLine & ";border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;"
+VAR Hdr = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-bottom:1px solid " & cLine & ";flex:0 0 auto;"
+VAR HdrT = "font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:" & cTeal & ";border-left:3px solid " & cRed & ";padding-left:8px;line-height:14px;white-space:nowrap;"
+VAR Meta = "font-size:10px;font-weight:600;color:" & cMuted & ";white-space:nowrap;"
+VAR Lbl = "font-size:9.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:" & cMuted & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR Big = "font-weight:700;color:" & cInk & ";line-height:1.1;white-space:nowrap;"
+VAR Unit = "font-size:10px;font-weight:600;color:" & cMuted & ";margin-left:2px;"
+VAR yA = [ACTUAL YARN LOSS%]
+VAR yS = [KNITTING APPROVED PROCESS LOSS %]
+VAR dA = [DF ACTUAL PROCESS LOSS %]
+VAR dS = [DF APPROVED PROCESS LOSS %]
+VAR cA = [EXCESS CUT %]
+VAR cS = [EXCESS CUT SOP %]
+VAR sA = [SEWING REJECT %]
+VAR sS = [SEWING REJECT SOP %]
+VAR kg = [FABRIC OVER/SAVED (KG)]
+VAR onT = [ON TIME %]
+VAR jobTxt = IF(HASONEVALUE(Order_Closing[JOB NUMBER]), VALUES(Order_Closing[JOB NUMBER]), FORMAT(DISTINCTCOUNT(Order_Closing[JOB NUMBER]), "#,0") & " jobs")
+VAR buyTxt = IF(HASONEVALUE(Order_Closing[BUYER BRAND]), VALUES(Order_Closing[BUYER BRAND]), IF(ISFILTERED(Order_Closing[BUYER BRAND]), "Multiple buyers", "All buyers"))
+VAR styTxt = IF(HASONEVALUE(Order_Closing[STYLE NAME]), VALUES(Order_Closing[STYLE NAME]), "")
+VAR nBad = (yA > yS) + (dA > dS) + (cA > cS || cA < 0) + (sA > sS) + (kg > 0)
+VAR statTxt = IF(nBad = 0, "&#10004; All on target", "&#9888; " & nBad & " of 5 need action")
+VAR statClr = IF(nBad = 0, cGood, IF(nBad <= 2, cWarn, cBad))
+VAR statBg = IF(nBad = 0, cGoodBg, IF(nBad <= 2, cWarnBg, cBadBg))
+VAR onClr = IF(onT >= 0.9, cGood, cBad)
+VAR onBg = IF(onT >= 0.9, cGoodBg, cBadBg)
+VAR ItemL = "font-size:8.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;opacity:.78;"
+VAR ItemV = "font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR ItemBox = "display:flex;flex-direction:column;justify-content:center;line-height:1.2;min-width:0;padding:0 12px;border-left:1px solid rgba(255,255,255,.28);"
+VAR Pill = "display:flex;align-items:center;gap:6px;height:26px;padding:0 12px;border-radius:13px;font-size:11.5px;font-weight:700;white-space:nowrap;"
+RETURN
+"<style>@keyframes fxRow{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}@keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fx div[style*='flex:0 0 26px'],.fx div[style*='flex:0 0 38px']{animation:fxRow .65s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='flex:0 0 26px']:nth-child(2),.fx div[style*='flex:0 0 38px']:nth-child(2){animation-delay:0.045s}.fx div[style*='flex:0 0 26px']:nth-child(3),.fx div[style*='flex:0 0 38px']:nth-child(3){animation-delay:0.09s}.fx div[style*='flex:0 0 26px']:nth-child(4),.fx div[style*='flex:0 0 38px']:nth-child(4){animation-delay:0.135s}.fx div[style*='flex:0 0 26px']:nth-child(5),.fx div[style*='flex:0 0 38px']:nth-child(5){animation-delay:0.18s}.fx div[style*='flex:0 0 26px']:nth-child(6),.fx div[style*='flex:0 0 38px']:nth-child(6){animation-delay:0.225s}.fx div[style*='flex:0 0 26px']:nth-child(7),.fx div[style*='flex:0 0 38px']:nth-child(7){animation-delay:0.27s}.fx div[style*='flex:0 0 26px']:nth-child(8),.fx div[style*='flex:0 0 38px']:nth-child(8){animation-delay:0.315s}.fx div[style*='flex:0 0 26px']:nth-child(9),.fx div[style*='flex:0 0 38px']:nth-child(9){animation-delay:0.36s}.fx div[style*='flex:0 0 26px']:nth-child(10),.fx div[style*='flex:0 0 38px']:nth-child(10){animation-delay:0.405s}.fx div[style*='flex:0 0 26px']:nth-child(11),.fx div[style*='flex:0 0 38px']:nth-child(11){animation-delay:0.45s}.fx div[style*='flex:0 0 26px']:nth-child(12),.fx div[style*='flex:0 0 38px']:nth-child(12){animation-delay:0.495s}.fx div[style*='flex:0 0 26px']:nth-child(13),.fx div[style*='flex:0 0 38px']:nth-child(13){animation-delay:0.54s}.fx div[style*='flex:0 0 26px']:nth-child(14),.fx div[style*='flex:0 0 38px']:nth-child(14){animation-delay:0.585s}.fx div[style*='height:14px']>div,.fx div[style*='height:5px'],.fx div[style*='height:8px']>div,.fx div[style*='height:12px']>div{transform-origin:left center;animation:fxGrow 1s cubic-bezier(.22,.61,.36,1) .2s both}.fx div[style*='border-radius:5px']{animation:fxPop .7s ease .12s both}.fxk>div{animation:fxPop .8s cubic-bezier(.22,.61,.36,1) both}.fxk>div:nth-child(1){animation-delay:0s}.fxk>div:nth-child(2){animation-delay:0.09s}.fxk>div:nth-child(3){animation-delay:0.18s}.fxk>div:nth-child(4){animation-delay:0.27s}.fxk>div:nth-child(5){animation-delay:0.36s}.fxk>div:nth-child(6){animation-delay:0.45s}@keyframes fxFade{from{opacity:0}to{opacity:1}}.fx div[style*='height:100%']{transform-origin:left center;animation:fxGrow 1.1s cubic-bezier(.22,.61,.36,1) .3s both}.fx div[style*='width:2px']{animation:fxFade .6s ease 1.1s both}.fx div[style*='repeat(4,1fr)']>div{animation:fxPop .75s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='repeat(4,1fr)']>div:nth-child(2){animation-delay:0.1s}.fx div[style*='repeat(4,1fr)']>div:nth-child(3){animation-delay:0.2s}.fx div[style*='repeat(4,1fr)']>div:nth-child(4){animation-delay:0.3s}</style><div class='fx' style='" & Font & "width:100%;height:43px;box-sizing:border-box;border-radius:10px;background:linear-gradient(90deg," & cRedDk & " 0%," & cRed & " 70%);color:#FFFFFF;display:flex;align-items:center;padding:0 8px 0 16px;overflow:hidden;box-shadow:0 1px 3px rgba(16,24,40,.15);'>" &
+"<div style='font-size:15px;font-weight:800;letter-spacing:2px;white-space:nowrap;padding-right:14px;'>KEY STORY</div>" &
+"<div style='" & ItemBox & "'><span style='" & ItemL & "'>Job</span><span style='" & ItemV & "'>" & jobTxt & "</span></div>" &
+"<div style='" & ItemBox & "max-width:220px;'><span style='" & ItemL & "'>Buyer</span><span style='" & ItemV & "'>" & buyTxt & "</span></div>" &
+IF(styTxt <> "", "<div style='" & ItemBox & "max-width:240px;' title='" & styTxt & "'><span style='" & ItemL & "'>Style</span><span style='" & ItemV & "'>" & styTxt & "</span></div>", "") &
+"<div style='" & ItemBox & "'><span style='" & ItemL & "'>Closed jobs</span><span style='" & ItemV & "'>" & FORMAT([TOTAL CLOSED JOBS], "#,0") & "</span></div>" &
+"<div style='" & ItemBox & "'><span style='" & ItemL & "'>Order qty</span><span style='" & ItemV & "'>" & FORMAT([TOTAL ORDER QTY], "#,0") & " pcs</span></div>" &
+"<div style='margin-left:auto;display:flex;gap:6px;align-items:center;'>" &
+"<div style='" & Pill & "background:" & onBg & ";color:" & onClr & ";'><span style='font-weight:600;color:" & cMuted & ";'>On-time</span>" & FORMAT(onT, "0%") & "</div>" &
+"<div style='" & Pill & "background:" & statBg & ";color:" & statClr & ";'>" & statTxt & "</div>" &
+"</div></div>"
+
+// ---------------------------------------------
+MEASURE 'KS 2 SHIPMENT HTML' =
+VAR cRed = "#111A2E"
+VAR cRedDk = "#0D1526"
+VAR cInk = "#060B16"
+VAR cMuted = "#5B6770"
+VAR cLine = "#B6C7E0"
+VAR cBg = "#F4F7FC"
+VAR cTeal = "#111A2E"
+VAR cTeal2 = "#3DA5FF"
+VAR cGood = "#067647"
+VAR cGoodBg = "#ECFDF3"
+VAR cBad = "#D92D20"
+VAR cBadBg = "#FEF3F2"
+VAR cWarn = "#B54708"
+VAR cWarnBg = "#FFFAEB"
+VAR cYel = "#7CC0FF"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR Panel = "background:#FFFFFF;border:1px solid " & cLine & ";border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;"
+VAR Hdr = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:" & cRed & ";flex:0 0 auto;"
+VAR HdrT = "font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#FFFFFF;border-left:3px solid #FFFFFF;padding-left:8px;line-height:14px;white-space:nowrap;"
+VAR Meta = "font-size:10px;font-weight:600;color:#FFFFFF;opacity:.9;white-space:nowrap;"
+VAR Lbl = "font-size:9.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:" & cMuted & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR Big = "font-weight:700;color:" & cInk & ";line-height:1.1;white-space:nowrap;"
+VAR Unit = "font-size:10px;font-weight:600;color:" & cMuted & ";margin-left:2px;"
+VAR ord = [TOTAL ORDER QTY]
+VAR cut = [ACTUAL CUTTING QTY]
+VAR shp = [EX FACTORY]
+VAR o2c = [ORDER-TO-CUT %]
+VAR c2s = [CUT-TO-SHIP %]
+VAR ots = [ORDER-TO-SHIP %]
+VAR otsC = IF(ots >= 1, cGood, IF(ots >= 0.97, cWarn, cBad))
+VAR otsBg = IF(ots >= 1, cGoodBg, IF(ots >= 0.97, cWarnBg, cBadBg))
+VAR StepBox = "flex:1;min-width:0;background:" & cBg & ";border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:3px;"
+VAR Arr = "flex:0 0 74px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:" & cTeal & ";line-height:1.15;"
+VAR Tile = "background:" & cBg & ";border-radius:8px;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;"
+VAR S_Order = "<div style='" & StepBox & "'><div style='" & Lbl & "'>Order</div><div style='" & Big & "font-size:19px;'>" & FORMAT(ord, "#,0") & "<span style='" & Unit & "'>pcs</span></div></div>"
+VAR S_Cut = "<div style='" & StepBox & "'><div style='" & Lbl & "'>Cut</div><div style='" & Big & "font-size:19px;'>" & FORMAT(cut, "#,0") & "<span style='" & Unit & "'>pcs</span></div></div>"
+VAR S_Ship = "<div style='" & StepBox & "'><div style='" & Lbl & "'>Shipped</div><div style='" & Big & "font-size:19px;'>" & FORMAT(shp, "#,0") & "<span style='" & Unit & "'>pcs</span></div></div>"
+VAR A1 = "<div style='" & Arr & "'><div style='font-size:14px;font-weight:700;'>" & FORMAT(o2c, "0.0%") & "</div><div style='font-size:16px;color:#98A2B3;line-height:.9;'>&#10230;</div><div style='" & Lbl & "font-size:8.5px;'>Order to cut</div></div>"
+VAR A2 = "<div style='" & Arr & "'><div style='font-size:14px;font-weight:700;'>" & FORMAT(c2s, "0.0%") & "</div><div style='font-size:16px;color:#98A2B3;line-height:.9;'>&#10230;</div><div style='" & Lbl & "font-size:8.5px;'>Cut to ship</div></div>"
+VAR OtsTile = "<div style='flex:1.15;min-width:0;border-radius:8px;padding:8px 12px;background:" & otsBg & ";border:1px solid " & otsC & ";display:flex;flex-direction:column;justify-content:center;gap:2px;margin-left:8px;'><div style='" & Lbl & "color:" & otsC & ";'>Order to ship</div><div style='" & Big & "font-size:26px;color:" & otsC & ";'>" & FORMAT(ots, "0.0%") & "</div><div style='font-size:9.5px;color:" & cMuted & ";'>Target 100%</div></div>"
+VAR K1 = "<div style='" & Tile & "'><div style='" & Lbl & "'>Finishing input</div><div style='" & Big & "font-size:16px;'>" & FORMAT([FINISHING(RMG) RECEIVE], "#,0") & "</div></div>"
+VAR K2 = "<div style='" & Tile & "'><div style='" & Lbl & "'>Ex-factory</div><div style='" & Big & "font-size:16px;'>" & FORMAT([EX FACTORY], "#,0") & "</div></div>"
+VAR K3 = "<div style='" & Tile & "'><div style='" & Lbl & "'>Total excess</div><div style='" & Big & "font-size:16px;color:" & cTeal & ";'>" & FORMAT([EXCESS SHIPMENT], "#,0") & "<span style='" & Unit & "'>" & FORMAT([TOTAL EXCESS %], "0.0%") & "</span></div></div>"
+VAR K4 = "<div style='" & Tile & "'><div style='" & Lbl & "'>Leftover garments</div><div style='" & Big & "font-size:16px;color:" & cBad & ";'>" & FORMAT([LEFTOVER GMTS], "#,0") & "<span style='" & Unit & "'>" & FORMAT([LEFTOVER GMTS %], "0.0%") & "</span></div></div>"
+RETURN
+"<style>@keyframes fxRow{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}@keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fx div[style*='flex:0 0 26px'],.fx div[style*='flex:0 0 38px']{animation:fxRow .65s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='flex:0 0 26px']:nth-child(2),.fx div[style*='flex:0 0 38px']:nth-child(2){animation-delay:0.045s}.fx div[style*='flex:0 0 26px']:nth-child(3),.fx div[style*='flex:0 0 38px']:nth-child(3){animation-delay:0.09s}.fx div[style*='flex:0 0 26px']:nth-child(4),.fx div[style*='flex:0 0 38px']:nth-child(4){animation-delay:0.135s}.fx div[style*='flex:0 0 26px']:nth-child(5),.fx div[style*='flex:0 0 38px']:nth-child(5){animation-delay:0.18s}.fx div[style*='flex:0 0 26px']:nth-child(6),.fx div[style*='flex:0 0 38px']:nth-child(6){animation-delay:0.225s}.fx div[style*='flex:0 0 26px']:nth-child(7),.fx div[style*='flex:0 0 38px']:nth-child(7){animation-delay:0.27s}.fx div[style*='flex:0 0 26px']:nth-child(8),.fx div[style*='flex:0 0 38px']:nth-child(8){animation-delay:0.315s}.fx div[style*='flex:0 0 26px']:nth-child(9),.fx div[style*='flex:0 0 38px']:nth-child(9){animation-delay:0.36s}.fx div[style*='flex:0 0 26px']:nth-child(10),.fx div[style*='flex:0 0 38px']:nth-child(10){animation-delay:0.405s}.fx div[style*='flex:0 0 26px']:nth-child(11),.fx div[style*='flex:0 0 38px']:nth-child(11){animation-delay:0.45s}.fx div[style*='flex:0 0 26px']:nth-child(12),.fx div[style*='flex:0 0 38px']:nth-child(12){animation-delay:0.495s}.fx div[style*='flex:0 0 26px']:nth-child(13),.fx div[style*='flex:0 0 38px']:nth-child(13){animation-delay:0.54s}.fx div[style*='flex:0 0 26px']:nth-child(14),.fx div[style*='flex:0 0 38px']:nth-child(14){animation-delay:0.585s}.fx div[style*='height:14px']>div,.fx div[style*='height:5px'],.fx div[style*='height:8px']>div,.fx div[style*='height:12px']>div{transform-origin:left center;animation:fxGrow 1s cubic-bezier(.22,.61,.36,1) .2s both}.fx div[style*='border-radius:5px']{animation:fxPop .7s ease .12s both}.fxk>div{animation:fxPop .8s cubic-bezier(.22,.61,.36,1) both}.fxk>div:nth-child(1){animation-delay:0s}.fxk>div:nth-child(2){animation-delay:0.09s}.fxk>div:nth-child(3){animation-delay:0.18s}.fxk>div:nth-child(4){animation-delay:0.27s}.fxk>div:nth-child(5){animation-delay:0.36s}.fxk>div:nth-child(6){animation-delay:0.45s}@keyframes fxFade{from{opacity:0}to{opacity:1}}.fx div[style*='height:100%']{transform-origin:left center;animation:fxGrow 1.1s cubic-bezier(.22,.61,.36,1) .3s both}.fx div[style*='width:2px']{animation:fxFade .6s ease 1.1s both}.fx div[style*='repeat(4,1fr)']>div{animation:fxPop .75s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='repeat(4,1fr)']>div:nth-child(2){animation-delay:0.1s}.fx div[style*='repeat(4,1fr)']>div:nth-child(3){animation-delay:0.2s}.fx div[style*='repeat(4,1fr)']>div:nth-child(4){animation-delay:0.3s}</style><div class='fx' style='" & Font & Panel & "width:100%;height:152px;'>" &
+"<div style='" & Hdr & "'><span style='" & HdrT & "'>1 &middot; Garments &amp; shipment</span><span style='" & Meta & "'>Order &#8594; cut &#8594; ship conversion</span></div>" &
+"<div style='flex:1;min-height:0;display:flex;gap:12px;padding:8px 12px;'>" &
+"<div style='flex:3;display:flex;align-items:stretch;min-width:0;'>" & S_Order & A1 & S_Cut & A2 & S_Ship & OtsTile & "</div>" &
+"<div style='width:1px;background:" & cLine & ";'></div>" &
+"<div style='flex:1.6;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px;min-width:0;'>" & K1 & K2 & K3 & K4 & "</div>" &
+"</div></div>"
+
+// ---------------------------------------------
+MEASURE 'KS 3 LEFTOVER HTML' =
+VAR cRed = "#111A2E"
+VAR cInk = "#060B16"
+VAR cMuted = "#5B6770"
+VAR cLine = "#B6C7E0"
+VAR cBg = "#F4F7FC"
+VAR cTeal = "#111A2E"
+VAR cGood = "#067647"
+VAR cBad = "#D92D20"
+VAR cYel = "#7CC0FF"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR Panel = "background:#FFFFFF;border:1px solid " & cLine & ";border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;"
+VAR Hdr = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:" & cRed & ";flex:0 0 auto;"
+VAR HdrT = "font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#FFFFFF;border-left:3px solid #FFFFFF;padding-left:8px;line-height:14px;white-space:nowrap;"
+VAR Meta = "font-size:10px;font-weight:600;color:#FFFFFF;opacity:.9;white-space:nowrap;"
+VAR Lbl = "font-size:9.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:" & cMuted & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR Big = "font-weight:700;color:" & cInk & ";line-height:1.1;white-space:nowrap;"
+VAR Unit = "font-size:10px;font-weight:600;color:" & cMuted & ";margin-left:2px;"
+VAR gWip = [GREY WIP]
+VAR gStk = [GREY STOCK]
+VAR gTot = gWip + gStk
+VAR fDF = [FINISH FABRIC IN HAND (DF)]
+VAR fCut = [FINISH FABRIC IN HAND (CUTTING)]
+VAR fStk = [FINISH STOCK]
+VAR fWip = fDF + fCut
+VAR fTot = fWip + fStk
+VAR gWipC = "#3DA5FF"
+VAR fWipC = "#3DA5FF"
+VAR wGWip = FORMAT(DIVIDE(gWip, gTot) * 100, "0.0") & "%"
+VAR wGStk = FORMAT(DIVIDE(gStk, gTot) * 100, "0.0") & "%"
+VAR wFDF = FORMAT(DIVIDE(fDF, fTot) * 100, "0.0") & "%"
+VAR wFCut = FORMAT(DIVIDE(fCut, fTot) * 100, "0.0") & "%"
+VAR wFStk = FORMAT(DIVIDE(fStk, fTot) * 100, "0.0") & "%"
+VAR Blk = "background:" & cBg & ";border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-width:0;"
+VAR Row2 = "display:grid;grid-template-columns:1fr 1fr;gap:8px;"
+VAR Stat = "background:#FFFFFF;border-radius:6px;padding:5px 8px;min-width:0;"
+VAR BarT = "display:flex;height:8px;border-radius:4px;overflow:hidden;background:" & cLine & ";"
+VAR Leg = "font-size:9.5px;color:" & cMuted & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR Dot = "display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;"
+VAR Grey =
+    "<div style='" & Blk & "'>" &
+    "<div style='display:flex;justify-content:space-between;align-items:baseline;'><span style='" & Lbl & "color:" & cTeal & ";font-weight:700;'>Grey fabric</span><span style='font-size:11px;font-weight:700;'>" & FORMAT(gTot, "#,0") & "<span style='" & Unit & "'>kg</span></span></div>" &
+    "<div style='" & Row2 & "'>" &
+    "<div style='" & Stat & "border-left:3px solid " & gWipC & ";'><div style='" & Lbl & "'>WIP &middot; knitting</div><div style='" & Big & "font-size:17px;color:" & gWipC & ";'>" & FORMAT(gWip, "#,0") & "<span style='" & Unit & "'>kg</span></div></div>" &
+    "<div style='" & Stat & "border-left:3px solid " & cTeal & ";'><div style='" & Lbl & "'>Grey store</div><div style='" & Big & "font-size:17px;color:" & cTeal & ";'>" & FORMAT(gStk, "#,0") & "<span style='" & Unit & "'>kg</span></div></div></div>" &
+    "<div style='" & BarT & "'><div style='width:" & wGWip & ";background:" & gWipC & ";'></div><div style='width:" & wGStk & ";background:" & cTeal & ";'></div></div>" &
+    "<div style='" & Leg & "'><span style='" & Dot & "background:" & gWipC & ";'></span>WIP " & FORMAT(DIVIDE(gWip, gTot), "0%") & " &nbsp; <span style='" & Dot & "background:" & cTeal & ";'></span>Store " & FORMAT(DIVIDE(gStk, gTot), "0%") & "</div></div>"
+VAR Fin =
+    "<div style='" & Blk & "'>" &
+    "<div style='display:flex;justify-content:space-between;align-items:baseline;'><span style='" & Lbl & "color:" & cTeal & ";font-weight:700;'>Finish fabric</span><span style='font-size:11px;font-weight:700;'>" & FORMAT(fTot, "#,0") & "<span style='" & Unit & "'>kg</span></span></div>" &
+    "<div style='" & Row2 & "'>" &
+    "<div style='" & Stat & "border-left:3px solid " & fWipC & ";'><div style='" & Lbl & "'>WIP &middot; dyeing + cutting</div><div style='" & Big & "font-size:17px;color:" & fWipC & ";'>" & FORMAT(fWip, "#,0") & "<span style='" & Unit & "'>kg</span></div></div>" &
+    "<div style='" & Stat & "border-left:3px solid " & cTeal & ";'><div style='" & Lbl & "'>Finish store</div><div style='" & Big & "font-size:17px;color:" & cTeal & ";'>" & FORMAT(fStk, "#,0") & "<span style='" & Unit & "'>kg</span></div></div></div>" &
+    "<div style='" & BarT & "'><div style='width:" & wFDF & ";background:" & fWipC & ";'></div><div style='width:" & wFCut & ";background:" & cYel & ";'></div><div style='width:" & wFStk & ";background:" & cTeal & ";'></div></div>" &
+    "<div style='" & Leg & "'><span style='" & Dot & "background:" & fWipC & ";'></span>Dyeing " & FORMAT(fDF, "#,0") & " &nbsp; <span style='" & Dot & "background:" & cYel & ";'></span>Cutting " & FORMAT(fCut, "#,0") & " &nbsp; <span style='" & Dot & "background:" & cTeal & ";'></span>Store " & FORMAT(fStk, "#,0") & "</div></div>"
+RETURN
+"<style>@keyframes fxRow{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}@keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fx div[style*='flex:0 0 26px'],.fx div[style*='flex:0 0 38px']{animation:fxRow .65s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='flex:0 0 26px']:nth-child(2),.fx div[style*='flex:0 0 38px']:nth-child(2){animation-delay:0.045s}.fx div[style*='flex:0 0 26px']:nth-child(3),.fx div[style*='flex:0 0 38px']:nth-child(3){animation-delay:0.09s}.fx div[style*='flex:0 0 26px']:nth-child(4),.fx div[style*='flex:0 0 38px']:nth-child(4){animation-delay:0.135s}.fx div[style*='flex:0 0 26px']:nth-child(5),.fx div[style*='flex:0 0 38px']:nth-child(5){animation-delay:0.18s}.fx div[style*='flex:0 0 26px']:nth-child(6),.fx div[style*='flex:0 0 38px']:nth-child(6){animation-delay:0.225s}.fx div[style*='flex:0 0 26px']:nth-child(7),.fx div[style*='flex:0 0 38px']:nth-child(7){animation-delay:0.27s}.fx div[style*='flex:0 0 26px']:nth-child(8),.fx div[style*='flex:0 0 38px']:nth-child(8){animation-delay:0.315s}.fx div[style*='flex:0 0 26px']:nth-child(9),.fx div[style*='flex:0 0 38px']:nth-child(9){animation-delay:0.36s}.fx div[style*='flex:0 0 26px']:nth-child(10),.fx div[style*='flex:0 0 38px']:nth-child(10){animation-delay:0.405s}.fx div[style*='flex:0 0 26px']:nth-child(11),.fx div[style*='flex:0 0 38px']:nth-child(11){animation-delay:0.45s}.fx div[style*='flex:0 0 26px']:nth-child(12),.fx div[style*='flex:0 0 38px']:nth-child(12){animation-delay:0.495s}.fx div[style*='flex:0 0 26px']:nth-child(13),.fx div[style*='flex:0 0 38px']:nth-child(13){animation-delay:0.54s}.fx div[style*='flex:0 0 26px']:nth-child(14),.fx div[style*='flex:0 0 38px']:nth-child(14){animation-delay:0.585s}.fx div[style*='height:14px']>div,.fx div[style*='height:5px'],.fx div[style*='height:8px']>div,.fx div[style*='height:12px']>div{transform-origin:left center;animation:fxGrow 1s cubic-bezier(.22,.61,.36,1) .2s both}.fx div[style*='border-radius:5px']{animation:fxPop .7s ease .12s both}.fxk>div{animation:fxPop .8s cubic-bezier(.22,.61,.36,1) both}.fxk>div:nth-child(1){animation-delay:0s}.fxk>div:nth-child(2){animation-delay:0.09s}.fxk>div:nth-child(3){animation-delay:0.18s}.fxk>div:nth-child(4){animation-delay:0.27s}.fxk>div:nth-child(5){animation-delay:0.36s}.fxk>div:nth-child(6){animation-delay:0.45s}@keyframes fxFade{from{opacity:0}to{opacity:1}}.fx div[style*='height:100%']{transform-origin:left center;animation:fxGrow 1.1s cubic-bezier(.22,.61,.36,1) .3s both}.fx div[style*='width:2px']{animation:fxFade .6s ease 1.1s both}.fx div[style*='repeat(4,1fr)']>div{animation:fxPop .75s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='repeat(4,1fr)']>div:nth-child(2){animation-delay:0.1s}.fx div[style*='repeat(4,1fr)']>div:nth-child(3){animation-delay:0.2s}.fx div[style*='repeat(4,1fr)']>div:nth-child(4){animation-delay:0.3s}</style><div class='fx' style='" & Font & Panel & "width:100%;height:181px;'>" &
+"<div style='" & Hdr & "'><span style='" & HdrT & "'>2 &middot; Fabric leftover</span><span style='" & Meta & "'>Total " & FORMAT(gTot + fTot, "#,0") & " kg</span></div>" &
+"<div style='flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;'>" & Grey & Fin & "</div></div>"
+
+// ---------------------------------------------
+MEASURE 'KS 4 CONSUMPTION HTML' =
+VAR cRed = "#111A2E"
+VAR cRedDk = "#0D1526"
+VAR cInk = "#060B16"
+VAR cMuted = "#5B6770"
+VAR cLine = "#B6C7E0"
+VAR cBg = "#F4F7FC"
+VAR cTeal = "#111A2E"
+VAR cTeal2 = "#3DA5FF"
+VAR cGood = "#067647"
+VAR cGoodBg = "#ECFDF3"
+VAR cBad = "#D92D20"
+VAR cBadBg = "#FEF3F2"
+VAR cWarn = "#B54708"
+VAR cWarnBg = "#FFFAEB"
+VAR cYel = "#7CC0FF"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR Panel = "background:#FFFFFF;border:1px solid " & cLine & ";border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;"
+VAR Hdr = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:" & cRed & ";flex:0 0 auto;"
+VAR HdrT = "font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#FFFFFF;border-left:3px solid #FFFFFF;padding-left:8px;line-height:14px;white-space:nowrap;"
+VAR Meta = "font-size:10px;font-weight:600;color:#FFFFFF;opacity:.9;white-space:nowrap;"
+VAR Lbl = "font-size:9.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:" & cMuted & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR Big = "font-weight:700;color:" & cInk & ";line-height:1.1;white-space:nowrap;"
+VAR Unit = "font-size:10px;font-weight:600;color:" & cMuted & ";margin-left:2px;"
+VAR bk = [BOOKING CUTTING CONSUMPTION PER DZN]
+VAR ac = [ACTUAL CUTTING CONSUMPTION PER DZN]
+VAR kg = [FABRIC OVER/SAVED (KG)]
+VAR cvP = DIVIDE(ac - bk, bk)
+VAR mx = MAX(bk, ac)
+VAR wBk = FORMAT(DIVIDE(bk, mx) * 100, "0.0") & "%"
+VAR wAc = FORMAT(DIVIDE(ac, mx) * 100, "0.0") & "%"
+VAR isOver = kg > 0
+VAR cK = IF(isOver, cBad, cGood)
+VAR cKBg = IF(isOver, cBadBg, cGoodBg)
+VAR BarT = "height:10px;border-radius:5px;background:" & cBg & ";overflow:hidden;margin-top:4px;"
+VAR RowL = "display:flex;justify-content:space-between;align-items:baseline;font-size:11px;font-weight:600;color:" & cInk & ";"
+RETURN
+"<style>@keyframes fxRow{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}@keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fx div[style*='flex:0 0 26px'],.fx div[style*='flex:0 0 38px']{animation:fxRow .65s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='flex:0 0 26px']:nth-child(2),.fx div[style*='flex:0 0 38px']:nth-child(2){animation-delay:0.045s}.fx div[style*='flex:0 0 26px']:nth-child(3),.fx div[style*='flex:0 0 38px']:nth-child(3){animation-delay:0.09s}.fx div[style*='flex:0 0 26px']:nth-child(4),.fx div[style*='flex:0 0 38px']:nth-child(4){animation-delay:0.135s}.fx div[style*='flex:0 0 26px']:nth-child(5),.fx div[style*='flex:0 0 38px']:nth-child(5){animation-delay:0.18s}.fx div[style*='flex:0 0 26px']:nth-child(6),.fx div[style*='flex:0 0 38px']:nth-child(6){animation-delay:0.225s}.fx div[style*='flex:0 0 26px']:nth-child(7),.fx div[style*='flex:0 0 38px']:nth-child(7){animation-delay:0.27s}.fx div[style*='flex:0 0 26px']:nth-child(8),.fx div[style*='flex:0 0 38px']:nth-child(8){animation-delay:0.315s}.fx div[style*='flex:0 0 26px']:nth-child(9),.fx div[style*='flex:0 0 38px']:nth-child(9){animation-delay:0.36s}.fx div[style*='flex:0 0 26px']:nth-child(10),.fx div[style*='flex:0 0 38px']:nth-child(10){animation-delay:0.405s}.fx div[style*='flex:0 0 26px']:nth-child(11),.fx div[style*='flex:0 0 38px']:nth-child(11){animation-delay:0.45s}.fx div[style*='flex:0 0 26px']:nth-child(12),.fx div[style*='flex:0 0 38px']:nth-child(12){animation-delay:0.495s}.fx div[style*='flex:0 0 26px']:nth-child(13),.fx div[style*='flex:0 0 38px']:nth-child(13){animation-delay:0.54s}.fx div[style*='flex:0 0 26px']:nth-child(14),.fx div[style*='flex:0 0 38px']:nth-child(14){animation-delay:0.585s}.fx div[style*='height:14px']>div,.fx div[style*='height:5px'],.fx div[style*='height:8px']>div,.fx div[style*='height:12px']>div{transform-origin:left center;animation:fxGrow 1s cubic-bezier(.22,.61,.36,1) .2s both}.fx div[style*='border-radius:5px']{animation:fxPop .7s ease .12s both}.fxk>div{animation:fxPop .8s cubic-bezier(.22,.61,.36,1) both}.fxk>div:nth-child(1){animation-delay:0s}.fxk>div:nth-child(2){animation-delay:0.09s}.fxk>div:nth-child(3){animation-delay:0.18s}.fxk>div:nth-child(4){animation-delay:0.27s}.fxk>div:nth-child(5){animation-delay:0.36s}.fxk>div:nth-child(6){animation-delay:0.45s}@keyframes fxFade{from{opacity:0}to{opacity:1}}.fx div[style*='height:100%']{transform-origin:left center;animation:fxGrow 1.1s cubic-bezier(.22,.61,.36,1) .3s both}.fx div[style*='width:2px']{animation:fxFade .6s ease 1.1s both}.fx div[style*='repeat(4,1fr)']>div{animation:fxPop .75s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='repeat(4,1fr)']>div:nth-child(2){animation-delay:0.1s}.fx div[style*='repeat(4,1fr)']>div:nth-child(3){animation-delay:0.2s}.fx div[style*='repeat(4,1fr)']>div:nth-child(4){animation-delay:0.3s}</style><div class='fx' style='" & Font & Panel & "width:100%;height:181px;'>" &
+"<div style='" & Hdr & "'><span style='" & HdrT & "'>3 &middot; Fabric consumption</span><span style='" & Meta & "'>Booking vs actual</span></div>" &
+"<div style='flex:1;min-height:0;display:flex;gap:12px;padding:10px 12px;align-items:stretch;'>" &
+"<div style='flex:0 0 40%;background:" & cKBg & ";border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;'>" &
+"<div style='" & Lbl & "color:" & cK & ";'>Fabric " & IF(isOver, "over used", "saved") & "</div>" &
+"<div style='" & Big & "font-size:26px;color:" & cK & ";'>" & IF(isOver, "&#9650; ", "&#9660; ") & FORMAT(ABS(kg), "#,0") & "<span style='" & Unit & "font-size:12px;'>kg</span></div>" &
+"<div style='align-self:flex-start;font-size:10.5px;font-weight:700;color:" & cK & ";background:#FFFFFF;border-radius:10px;padding:1px 8px;'>" & FORMAT(cvP, "+0.0%;-0.0%;0.0%") & " vs booking</div></div>" &
+"<div style='flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:9px;'>" &
+"<div><div style='" & RowL & "'><span>Booking / dzn</span><b>" & FORMAT(bk, "0.00") & "</b></div><div style='" & BarT & "'><div style='height:100%;width:" & wBk & ";background:" & cTeal & ";border-radius:5px;'></div></div></div>" &
+"<div><div style='" & RowL & "'><span>Actual / dzn</span><b style='color:" & cK & ";'>" & FORMAT(ac, "0.00") & "</b></div><div style='" & BarT & "'><div style='height:100%;width:" & wAc & ";background:" & cK & ";border-radius:5px;'></div></div></div>" &
+"<div style='font-size:10px;color:" & cMuted & ";border-top:1px dashed " & cLine & ";padding-top:5px;'>Booked <b style='color:" & cInk & ";'>" & FORMAT([BOOKING FABRIC CONSUMPTION (KG)], "#,0") & " kg</b> &nbsp;&middot;&nbsp; Consumed <b style='color:" & cInk & ";'>" & FORMAT([NET FINISH FABRIC CONSUME BY CUTTING (KG)], "#,0") & " kg</b></div>" &
+"</div></div></div>"
+
+// ---------------------------------------------
+MEASURE 'KS 5 PROCESS LOSS HTML' =
+VAR cRed = "#111A2E"
+VAR cRedDk = "#0D1526"
+VAR cInk = "#060B16"
+VAR cMuted = "#5B6770"
+VAR cLine = "#B6C7E0"
+VAR cBg = "#F4F7FC"
+VAR cTeal = "#111A2E"
+VAR cTeal2 = "#3DA5FF"
+VAR cGood = "#067647"
+VAR cGoodBg = "#ECFDF3"
+VAR cBad = "#D92D20"
+VAR cBadBg = "#FEF3F2"
+VAR cWarn = "#B54708"
+VAR cWarnBg = "#FFFAEB"
+VAR cYel = "#7CC0FF"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR Panel = "background:#FFFFFF;border:1px solid " & cLine & ";border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;"
+VAR Hdr = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:" & cRed & ";flex:0 0 auto;"
+VAR HdrT = "font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#FFFFFF;border-left:3px solid #FFFFFF;padding-left:8px;line-height:14px;white-space:nowrap;"
+VAR Meta = "font-size:10px;font-weight:600;color:#FFFFFF;opacity:.9;white-space:nowrap;"
+VAR Lbl = "font-size:9.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:" & cMuted & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR Big = "font-weight:700;color:" & cInk & ";line-height:1.1;white-space:nowrap;"
+VAR Unit = "font-size:10px;font-weight:600;color:" & cMuted & ";margin-left:2px;"
+VAR yA = [ACTUAL YARN LOSS%]
+VAR yS = [KNITTING APPROVED PROCESS LOSS %]
+VAR dA = [DF ACTUAL PROCESS LOSS %]
+VAR dS = [DF APPROVED PROCESS LOSS %]
+VAR cA = [EXCESS CUT %]
+VAR cS = [EXCESS CUT SOP %]
+VAR sA = [SEWING REJECT %]
+VAR sS = [SEWING REJECT SOP %]
+VAR nOver = (yA > yS) + (dA > dS) + (cA > cS || cA < 0) + (sA > sS)
+VAR TileB = "background:#FFFFFF;border:1px solid " & cLine & ";border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:3px;min-width:0;"
+VAR ChipS = "font-size:8.5px;font-weight:700;letter-spacing:.4px;padding:1px 6px;border-radius:8px;white-space:nowrap;"
+VAR Foot = "font-size:10px;color:" & cMuted & ";border-top:1px dashed " & cLine & ";padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR Track = "position:relative;height:6px;border-radius:3px;background:" & cBg & ";"
+-- Yarn
+VAR yBad = yA > yS
+VAR yC = IF(yBad, cBad, cGood)
+VAR ySc = MAX(yA, yS) * 1.2
+VAR T1 = "<div style='" & TileB & "border-top:3px solid " & yC & ";'>" &
+  "<div style='display:flex;justify-content:space-between;align-items:center;'><span style='" & Lbl & "'>Yarn loss</span><span style='" & ChipS & "color:" & yC & ";background:" & IF(yBad, cBadBg, cGoodBg) & ";'>" & IF(yBad, "OVER SOP", "WITHIN SOP") & "</span></div>" &
+  "<div style='display:flex;align-items:baseline;gap:8px;'><span style='" & Big & "font-size:24px;color:" & yC & ";'>" & FORMAT(yA, "0.0%") & "</span><span style='font-size:10.5px;color:" & cMuted & ";'>SOP " & FORMAT(yS, "0.0%") & " &middot; <b style='color:" & yC & ";'>" & FORMAT((yA - yS) * 100, "+0.0;-0.0;0.0") & " pts</b></span></div>" &
+  "<div style='" & Track & "'><div style='height:100%;border-radius:3px;width:" & FORMAT(DIVIDE(yA, ySc) * 100, "0.0") & "%;background:" & yC & ";'></div><div style='position:absolute;top:-3px;width:2px;height:12px;background:" & cInk & ";left:" & FORMAT(DIVIDE(yS, ySc) * 100, "0.0") & "%;'></div></div>" &
+  "<div style='" & Foot & "'>Loss <b style='color:" & cInk & ";'>" & FORMAT([ACTUAL YARN LOSS (KG)], "#,0") & " kg</b> &middot; SOP " & FORMAT([KNITTING APPROVED PROCESS LOSS (KG)], "#,0") & " kg</div></div>"
+-- Dyeing
+VAR dBad = dA > dS
+VAR dC = IF(dBad, cBad, cGood)
+VAR dSc = MAX(dA, dS) * 1.2
+VAR T2 = "<div style='" & TileB & "border-top:3px solid " & dC & ";'>" &
+  "<div style='display:flex;justify-content:space-between;align-items:center;'><span style='" & Lbl & "'>Dyeing (DF) loss</span><span style='" & ChipS & "color:" & dC & ";background:" & IF(dBad, cBadBg, cGoodBg) & ";'>" & IF(dBad, "OVER SOP", "WITHIN SOP") & "</span></div>" &
+  "<div style='display:flex;align-items:baseline;gap:8px;'><span style='" & Big & "font-size:24px;color:" & dC & ";'>" & FORMAT(dA, "0.0%") & "</span><span style='font-size:10.5px;color:" & cMuted & ";'>SOP " & FORMAT(dS, "0.0%") & " &middot; <b style='color:" & dC & ";'>" & FORMAT((dA - dS) * 100, "+0.0;-0.0;0.0") & " pts</b></span></div>" &
+  "<div style='" & Track & "'><div style='height:100%;border-radius:3px;width:" & FORMAT(DIVIDE(dA, dSc) * 100, "0.0") & "%;background:" & dC & ";'></div><div style='position:absolute;top:-3px;width:2px;height:12px;background:" & cInk & ";left:" & FORMAT(DIVIDE(dS, dSc) * 100, "0.0") & "%;'></div></div>" &
+  "<div style='" & Foot & "'>Loss <b style='color:" & cInk & ";'>" & FORMAT([DF ACTUAL LOSS (KG)], "#,0") & " kg</b> &middot; SOP " & FORMAT([DF APPROVED PROCESS LOSS (KG)], "#,0") & " kg</div></div>"
+-- Excess cut
+VAR cShort = cA < 0
+VAR cBadF = cA > cS
+VAR cC = IF(cShort, cWarn, IF(cBadF, cBad, cGood))
+VAR cCBg = IF(cShort, cWarnBg, IF(cBadF, cBadBg, cGoodBg))
+VAR cSc = MAX(ABS(cA), cS) * 1.2
+VAR T3 = "<div style='" & TileB & "border-top:3px solid " & cC & ";'>" &
+  "<div style='display:flex;justify-content:space-between;align-items:center;'><span style='" & Lbl & "'>Excess cut</span><span style='" & ChipS & "color:" & cC & ";background:" & cCBg & ";'>" & IF(cShort, "SHORT CUT", IF(cBadF, "OVER ALLOWANCE", "WITHIN ALLOWANCE")) & "</span></div>" &
+  "<div style='display:flex;align-items:baseline;gap:8px;'><span style='" & Big & "font-size:24px;color:" & cC & ";'>" & FORMAT(cA, "0.0%") & "</span><span style='font-size:10.5px;color:" & cMuted & ";'>Allowance " & FORMAT(cS, "0.0%") & "</span></div>" &
+  "<div style='" & Track & "'><div style='height:100%;border-radius:3px;width:" & FORMAT(DIVIDE(ABS(cA), cSc) * 100, "0.0") & "%;background:" & cC & ";'></div><div style='position:absolute;top:-3px;width:2px;height:12px;background:" & cInk & ";left:" & FORMAT(DIVIDE(cS, cSc) * 100, "0.0") & "%;'></div></div>" &
+  "<div style='" & Foot & "'>Extra cut <b style='color:" & cInk & ";'>" & FORMAT([ACTUAL CUTTING QTY] - [TOTAL ORDER QTY], "#,0") & " pcs</b> &middot; Allow " & FORMAT([TOTAL PLAN CUT (PCS)] - [TOTAL ORDER QTY], "#,0") & " pcs</div></div>"
+-- Sewing
+VAR sBad = sA > sS
+VAR sC = IF(sBad, cBad, cGood)
+VAR sSc = MAX(sA, sS) * 1.2
+VAR T4 = "<div style='" & TileB & "border-top:3px solid " & sC & ";'>" &
+  "<div style='display:flex;justify-content:space-between;align-items:center;'><span style='" & Lbl & "'>Sewing reject</span><span style='" & ChipS & "color:" & sC & ";background:" & IF(sBad, cBadBg, cGoodBg) & ";'>" & IF(sBad, "OVER SOP", "WITHIN SOP") & "</span></div>" &
+  "<div style='display:flex;align-items:baseline;gap:8px;'><span style='" & Big & "font-size:24px;color:" & sC & ";'>" & FORMAT(sA, "0.0%") & "</span><span style='font-size:10.5px;color:" & cMuted & ";'>SOP " & FORMAT(sS, "0.0%") & " &middot; <b style='color:" & sC & ";'>" & FORMAT((sA - sS) * 100, "+0.0;-0.0;0.0") & " pts</b></span></div>" &
+  "<div style='" & Track & "'><div style='height:100%;border-radius:3px;width:" & FORMAT(DIVIDE(sA, sSc) * 100, "0.0") & "%;background:" & sC & ";'></div><div style='position:absolute;top:-3px;width:2px;height:12px;background:" & cInk & ";left:" & FORMAT(DIVIDE(sS, sSc) * 100, "0.0") & "%;'></div></div>" &
+  "<div style='" & Foot & "'>Reject <b style='color:" & cInk & ";'>" & FORMAT([SEWING REJECT QTY], "#,0") & " pcs</b> &middot; SOP " & FORMAT(sS * [TOTAL SEWING INPUT], "#,0") & " pcs</div></div>"
+VAR sumClr = IF(nOver = 0, cGood, IF(nOver <= 1, cWarn, cBad))
+VAR sumBg = IF(nOver = 0, cGoodBg, IF(nOver <= 1, cWarnBg, cBadBg))
+RETURN
+"<style>@keyframes fxRow{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}@keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fx div[style*='flex:0 0 26px'],.fx div[style*='flex:0 0 38px']{animation:fxRow .65s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='flex:0 0 26px']:nth-child(2),.fx div[style*='flex:0 0 38px']:nth-child(2){animation-delay:0.045s}.fx div[style*='flex:0 0 26px']:nth-child(3),.fx div[style*='flex:0 0 38px']:nth-child(3){animation-delay:0.09s}.fx div[style*='flex:0 0 26px']:nth-child(4),.fx div[style*='flex:0 0 38px']:nth-child(4){animation-delay:0.135s}.fx div[style*='flex:0 0 26px']:nth-child(5),.fx div[style*='flex:0 0 38px']:nth-child(5){animation-delay:0.18s}.fx div[style*='flex:0 0 26px']:nth-child(6),.fx div[style*='flex:0 0 38px']:nth-child(6){animation-delay:0.225s}.fx div[style*='flex:0 0 26px']:nth-child(7),.fx div[style*='flex:0 0 38px']:nth-child(7){animation-delay:0.27s}.fx div[style*='flex:0 0 26px']:nth-child(8),.fx div[style*='flex:0 0 38px']:nth-child(8){animation-delay:0.315s}.fx div[style*='flex:0 0 26px']:nth-child(9),.fx div[style*='flex:0 0 38px']:nth-child(9){animation-delay:0.36s}.fx div[style*='flex:0 0 26px']:nth-child(10),.fx div[style*='flex:0 0 38px']:nth-child(10){animation-delay:0.405s}.fx div[style*='flex:0 0 26px']:nth-child(11),.fx div[style*='flex:0 0 38px']:nth-child(11){animation-delay:0.45s}.fx div[style*='flex:0 0 26px']:nth-child(12),.fx div[style*='flex:0 0 38px']:nth-child(12){animation-delay:0.495s}.fx div[style*='flex:0 0 26px']:nth-child(13),.fx div[style*='flex:0 0 38px']:nth-child(13){animation-delay:0.54s}.fx div[style*='flex:0 0 26px']:nth-child(14),.fx div[style*='flex:0 0 38px']:nth-child(14){animation-delay:0.585s}.fx div[style*='height:14px']>div,.fx div[style*='height:5px'],.fx div[style*='height:8px']>div,.fx div[style*='height:12px']>div{transform-origin:left center;animation:fxGrow 1s cubic-bezier(.22,.61,.36,1) .2s both}.fx div[style*='border-radius:5px']{animation:fxPop .7s ease .12s both}.fxk>div{animation:fxPop .8s cubic-bezier(.22,.61,.36,1) both}.fxk>div:nth-child(1){animation-delay:0s}.fxk>div:nth-child(2){animation-delay:0.09s}.fxk>div:nth-child(3){animation-delay:0.18s}.fxk>div:nth-child(4){animation-delay:0.27s}.fxk>div:nth-child(5){animation-delay:0.36s}.fxk>div:nth-child(6){animation-delay:0.45s}@keyframes fxFade{from{opacity:0}to{opacity:1}}.fx div[style*='height:100%']{transform-origin:left center;animation:fxGrow 1.1s cubic-bezier(.22,.61,.36,1) .3s both}.fx div[style*='width:2px']{animation:fxFade .6s ease 1.1s both}.fx div[style*='repeat(4,1fr)']>div{animation:fxPop .75s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='repeat(4,1fr)']>div:nth-child(2){animation-delay:0.1s}.fx div[style*='repeat(4,1fr)']>div:nth-child(3){animation-delay:0.2s}.fx div[style*='repeat(4,1fr)']>div:nth-child(4){animation-delay:0.3s}</style><div class='fx' style='" & Font & Panel & "width:100%;height:175px;'>" &
+"<div style='" & Hdr & "'><span style='" & HdrT & "'>4 &middot; Process loss vs SOP</span>" &
+"<span style='display:flex;align-items:center;gap:10px;'><span style='" & Meta & "'>Bar = actual &middot; black tick = SOP</span><span style='font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;color:" & sumClr & ";background:" & sumBg & ";'>" & nOver & " of 4 stages off target</span></span></div>" &
+"<div style='flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 12px;'>" & T1 & T2 & T3 & T4 & "</div></div>"
+
+// ---------------------------------------------
+MEASURE 'HOME INFO HTML' =
+VAR cMuted = "#5B6770"
+VAR cInk = "#060B16"
+VAR cLine = "#B6C7E0"
+VAR cBg = "#F4F7FC"
+VAR cTeal = "#111A2E"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR stDt = MIN(Order_Closing[EX FACTORY DATE])
+VAR stTxt = IF(ISBLANK(stDt), "n/a", FORMAT(stDt, "dd MMM yyyy"))
+VAR asOf = MAX(Order_Closing[EX FACTORY DATE])
+VAR asOfTxt = IF(ISBLANK(asOf), "n/a", FORMAT(asOf, "dd MMM yyyy"))
+VAR nJobs = DISTINCTCOUNT(Order_Closing[JOB NUMBER])
+VAR jobTxt = IF(HASONEVALUE(Order_Closing[JOB NUMBER]), VALUES(Order_Closing[JOB NUMBER]), IF(ISFILTERED(Order_Closing[JOB NUMBER]), FORMAT(nJobs, "#,0") & " jobs", "All jobs"))
+VAR buyTxt = IF(HASONEVALUE(Order_Closing[BUYER BRAND]), VALUES(Order_Closing[BUYER BRAND]), IF(ISFILTERED(Order_Closing[BUYER BRAND]), "Selected buyers", "All buyers"))
+VAR Chip = "display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 14px;border-radius:8px;background:" & cBg & ";border:1px solid " & cLine & ";min-width:0;"
+VAR ChL = "font-size:9px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:" & cMuted & ";white-space:nowrap;"
+VAR ChV = "font-size:13px;font-weight:700;color:" & cInk & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+RETURN
+"<style>@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fxc>div{animation:fxPop .7s cubic-bezier(.22,.61,.36,1) both}.fxc>div:nth-child(2){animation-delay:.08s}.fxc>div:nth-child(3){animation-delay:.16s}.fxc>div:nth-child(4){animation-delay:.24s}</style><div style='" & Font & "width:100%;height:84px;box-sizing:border-box;display:flex;align-items:center;gap:16px;padding:0 4px;'>" &
+"<div style='flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;'>" &
+"<div style='font-size:28px;font-weight:800;letter-spacing:1px;color:" & cTeal & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>ORDER CLOSING STATEMENT</div>" &
+"<div style='font-size:13px;font-weight:600;color:" & cMuted & ";'>" & FORMAT([TOTAL CLOSED JOBS], "#,0") & " closed jobs &middot; " & FORMAT([TOTAL ORDER QTY], "#,0") & " pcs ordered</div></div>" &
+"<div class='fxc' style='display:flex;gap:10px;flex:0 0 auto;'>" &
+"<div style='" & Chip & "'><div style='" & ChL & "'>Start date (first ex-factory)</div><div style='" & ChV & "'>" & stTxt & "</div></div>" &
+"<div style='" & Chip & "'><div style='" & ChL & "'>Data as of (last ex-factory)</div><div style='" & ChV & "'>" & asOfTxt & "</div></div>" &
+"<div style='" & Chip & "'><div style='" & ChL & "'>Jobs</div><div style='" & ChV & "'>" & jobTxt & "</div></div>" &
+"<div style='" & Chip & "'><div style='" & ChL & "'>Buyer</div><div style='" & ChV & "'>" & buyTxt & "</div></div>" &
+"</div></div>"
+
+// ---------------------------------------------
+MEASURE 'HOME KPI HTML' =
+VAR cRed = "#111A2E"
+VAR cInk = "#060B16"
+VAR cMuted = "#5B6770"
+VAR cLine = "#B6C7E0"
+VAR cGood = "#067647"
+VAR cBad = "#D92D20"
+VAR cWarn = "#B54708"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR Big = "font-weight:700;color:" & cInk & ";line-height:1.1;white-space:nowrap;"
+VAR Unit = "font-size:10px;font-weight:600;color:" & cMuted & ";margin-left:2px;"
+VAR yBad = [ACTUAL YARN LOSS%] > [KNITTING APPROVED PROCESS LOSS %]
+VAR dBad = [DF ACTUAL PROCESS LOSS %] > [DF APPROVED PROCESS LOSS %]
+VAR cBadF = [EXCESS CUT %] > [EXCESS CUT SOP %] || [EXCESS CUT %] < 0
+VAR sBad = [SEWING REJECT %] > [SEWING REJECT SOP %]
+VAR kBad = [CONSUMPTION VARIANCE PER DZN] > 0
+VAR nBad = yBad + dBad + cBadF + sBad + kBad
+VAR NameList =
+    IF(yBad, "Yarn loss, ", "") & IF(dBad, "Dyeing loss, ", "") & IF(cBadF, "Excess cut, ", "") &
+    IF(sBad, "Sewing reject, ", "") & IF(kBad, "Consumption, ", "")
+VAR Names = IF(nBad = 0, "All areas on target", LEFT(NameList, LEN(NameList) - 2))
+VAR ots = [ORDER-TO-SHIP %]
+VAR otsC = IF(ots >= 1, cGood, IF(ots >= 0.97, cWarn, cBad))
+VAR nC = IF(nBad = 0, cGood, IF(nBad <= 2, cWarn, cBad))
+VAR Card = "flex:1;min-width:0;background:#FFFFFF;border:1px solid " & cLine & ";border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);overflow:hidden;display:flex;flex-direction:column;"
+VAR CardH = "background:" & cRed & ";color:#FFFFFF;font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:5px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;"
+VAR CardB = "flex:1;min-height:0;padding:6px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px;"
+VAR Sub = "font-size:10px;color:" & cMuted & ";"
+VAR K1 = "<div style='" & Card & "'><div style='" & CardH & "'>Closed jobs</div><div style='" & CardB & "'><div style='" & Big & "font-size:24px;'>" & FORMAT([TOTAL CLOSED JOBS], "#,0") & "</div><div style='" & Sub & "'>in this report</div></div></div>"
+VAR K2 = "<div style='" & Card & "'><div style='" & CardH & "'>Order qty</div><div style='" & CardB & "'><div style='" & Big & "font-size:24px;'>" & FORMAT([TOTAL ORDER QTY], "#,0") & "</div><div style='" & Sub & "'>pcs</div></div></div>"
+VAR K3 = "<div style='" & Card & "'><div style='" & CardH & "'>Shipped</div><div style='" & CardB & "'><div style='" & Big & "font-size:24px;'>" & FORMAT([EX FACTORY], "#,0") & "</div><div style='" & Sub & "'>pcs ex-factory</div></div></div>"
+VAR K4 = "<div style='" & Card & "'><div style='" & CardH & "'>Order to ship</div><div style='" & CardB & "'><div style='" & Big & "font-size:24px;color:" & otsC & ";'>" & FORMAT(ots, "0.0%") & "</div><div style='" & Sub & "'>target 100%</div></div></div>"
+VAR K6 = "<div style='" & Card & "'><div style='" & CardH & "'>Areas off target</div><div style='" & CardB & "'><div style='" & Big & "font-size:24px;color:" & nC & ";'>" & nBad & "<span style='" & Unit & "'>of 5</span></div><div style='font-size:10px;font-weight:700;line-height:1.25;color:" & nC & ";'>" & Names & "</div></div></div>"
+RETURN
+"<style>@keyframes fxRow{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}@keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fx div[style*='flex:0 0 26px'],.fx div[style*='flex:0 0 38px']{animation:fxRow .65s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='flex:0 0 26px']:nth-child(2),.fx div[style*='flex:0 0 38px']:nth-child(2){animation-delay:0.045s}.fx div[style*='flex:0 0 26px']:nth-child(3),.fx div[style*='flex:0 0 38px']:nth-child(3){animation-delay:0.09s}.fx div[style*='flex:0 0 26px']:nth-child(4),.fx div[style*='flex:0 0 38px']:nth-child(4){animation-delay:0.135s}.fx div[style*='flex:0 0 26px']:nth-child(5),.fx div[style*='flex:0 0 38px']:nth-child(5){animation-delay:0.18s}.fx div[style*='flex:0 0 26px']:nth-child(6),.fx div[style*='flex:0 0 38px']:nth-child(6){animation-delay:0.225s}.fx div[style*='flex:0 0 26px']:nth-child(7),.fx div[style*='flex:0 0 38px']:nth-child(7){animation-delay:0.27s}.fx div[style*='flex:0 0 26px']:nth-child(8),.fx div[style*='flex:0 0 38px']:nth-child(8){animation-delay:0.315s}.fx div[style*='flex:0 0 26px']:nth-child(9),.fx div[style*='flex:0 0 38px']:nth-child(9){animation-delay:0.36s}.fx div[style*='flex:0 0 26px']:nth-child(10),.fx div[style*='flex:0 0 38px']:nth-child(10){animation-delay:0.405s}.fx div[style*='flex:0 0 26px']:nth-child(11),.fx div[style*='flex:0 0 38px']:nth-child(11){animation-delay:0.45s}.fx div[style*='flex:0 0 26px']:nth-child(12),.fx div[style*='flex:0 0 38px']:nth-child(12){animation-delay:0.495s}.fx div[style*='flex:0 0 26px']:nth-child(13),.fx div[style*='flex:0 0 38px']:nth-child(13){animation-delay:0.54s}.fx div[style*='flex:0 0 26px']:nth-child(14),.fx div[style*='flex:0 0 38px']:nth-child(14){animation-delay:0.585s}.fx div[style*='height:14px']>div,.fx div[style*='height:5px'],.fx div[style*='height:8px']>div,.fx div[style*='height:12px']>div{transform-origin:left center;animation:fxGrow 1s cubic-bezier(.22,.61,.36,1) .2s both}.fx div[style*='border-radius:5px']{animation:fxPop .7s ease .12s both}.fxk>div{animation:fxPop .8s cubic-bezier(.22,.61,.36,1) both}.fxk>div:nth-child(1){animation-delay:0s}.fxk>div:nth-child(2){animation-delay:0.09s}.fxk>div:nth-child(3){animation-delay:0.18s}.fxk>div:nth-child(4){animation-delay:0.27s}.fxk>div:nth-child(5){animation-delay:0.36s}.fxk>div:nth-child(6){animation-delay:0.45s}@keyframes fxFade{from{opacity:0}to{opacity:1}}.fx div[style*='height:100%']{transform-origin:left center;animation:fxGrow 1.1s cubic-bezier(.22,.61,.36,1) .3s both}.fx div[style*='width:2px']{animation:fxFade .6s ease 1.1s both}.fx div[style*='repeat(4,1fr)']>div{animation:fxPop .75s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='repeat(4,1fr)']>div:nth-child(2){animation-delay:0.1s}.fx div[style*='repeat(4,1fr)']>div:nth-child(3){animation-delay:0.2s}.fx div[style*='repeat(4,1fr)']>div:nth-child(4){animation-delay:0.3s}</style><div class='fx fxk' style='" & Font & "width:100%;height:96px;box-sizing:border-box;display:flex;gap:12px;padding:0;'>" & K1 & K2 & K3 & K4 & K6 & "</div>"
+
+// ---------------------------------------------
+MEASURE 'NAV CARDS HTML' =
+VAR cRed = "#111A2E"
+VAR cRedDk = "#0D1526"
+VAR cInk = "#060B16"
+VAR cMuted = "#5B6770"
+VAR cLine = "#B6C7E0"
+VAR cBg = "#F4F7FC"
+VAR cTeal = "#111A2E"
+VAR cTeal2 = "#3DA5FF"
+VAR cGood = "#067647"
+VAR cGoodBg = "#ECFDF3"
+VAR cBad = "#D92D20"
+VAR cBadBg = "#FEF3F2"
+VAR cWarn = "#B54708"
+VAR cWarnBg = "#FFFAEB"
+VAR cYel = "#7CC0FF"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR Panel = "background:#FFFFFF;border:1px solid " & cLine & ";border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;"
+VAR Hdr = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-bottom:1px solid " & cLine & ";flex:0 0 auto;"
+VAR HdrT = "font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:" & cTeal & ";border-left:3px solid " & cRed & ";padding-left:8px;line-height:14px;white-space:nowrap;"
+VAR Meta = "font-size:10px;font-weight:600;color:" & cMuted & ";white-space:nowrap;"
+VAR Lbl = "font-size:9.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:" & cMuted & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR Big = "font-weight:700;color:" & cInk & ";line-height:1.1;white-space:nowrap;"
+VAR Unit = "font-size:10px;font-weight:600;color:" & cMuted & ";margin-left:2px;"
+VAR Card = "background:#FFFFFF;border:1px solid " & cLine & ";border-left:4px solid " & cRed & ";border-radius:12px;box-shadow:0 1px 3px rgba(16,24,40,.08);padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;overflow:hidden;box-sizing:border-box;"
+VAR Badge = "flex:0 0 auto;width:24px;height:24px;border-radius:12px;background:" & cRed & ";color:#FFFFFF;font-size:11px;font-weight:700;text-align:center;line-height:24px;"
+VAR Cards =
+    CONCATENATEX(
+        'Page List',
+        "<div style='" & Card & "'>" &
+        "<div style='display:flex;align-items:center;gap:8px;min-width:0;'><span style='" & Badge & "'>" & 'Page List'[Order] & "</span>" &
+        "<span style='font-size:14px;font-weight:700;color:" & cTeal & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" & 'Page List'[Page] & "</span></div>" &
+        "<div style='font-size:11px;line-height:1.35;color:" & cMuted & ";'>" & 'Page List'[Description] & "</div></div>",
+        "", 'Page List'[Order], ASC
+    )
+RETURN
+"<style>@keyframes fxRow{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}@keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fx div[style*='flex:0 0 26px'],.fx div[style*='flex:0 0 38px']{animation:fxRow .65s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='flex:0 0 26px']:nth-child(2),.fx div[style*='flex:0 0 38px']:nth-child(2){animation-delay:0.045s}.fx div[style*='flex:0 0 26px']:nth-child(3),.fx div[style*='flex:0 0 38px']:nth-child(3){animation-delay:0.09s}.fx div[style*='flex:0 0 26px']:nth-child(4),.fx div[style*='flex:0 0 38px']:nth-child(4){animation-delay:0.135s}.fx div[style*='flex:0 0 26px']:nth-child(5),.fx div[style*='flex:0 0 38px']:nth-child(5){animation-delay:0.18s}.fx div[style*='flex:0 0 26px']:nth-child(6),.fx div[style*='flex:0 0 38px']:nth-child(6){animation-delay:0.225s}.fx div[style*='flex:0 0 26px']:nth-child(7),.fx div[style*='flex:0 0 38px']:nth-child(7){animation-delay:0.27s}.fx div[style*='flex:0 0 26px']:nth-child(8),.fx div[style*='flex:0 0 38px']:nth-child(8){animation-delay:0.315s}.fx div[style*='flex:0 0 26px']:nth-child(9),.fx div[style*='flex:0 0 38px']:nth-child(9){animation-delay:0.36s}.fx div[style*='flex:0 0 26px']:nth-child(10),.fx div[style*='flex:0 0 38px']:nth-child(10){animation-delay:0.405s}.fx div[style*='flex:0 0 26px']:nth-child(11),.fx div[style*='flex:0 0 38px']:nth-child(11){animation-delay:0.45s}.fx div[style*='flex:0 0 26px']:nth-child(12),.fx div[style*='flex:0 0 38px']:nth-child(12){animation-delay:0.495s}.fx div[style*='flex:0 0 26px']:nth-child(13),.fx div[style*='flex:0 0 38px']:nth-child(13){animation-delay:0.54s}.fx div[style*='flex:0 0 26px']:nth-child(14),.fx div[style*='flex:0 0 38px']:nth-child(14){animation-delay:0.585s}.fx div[style*='height:14px']>div,.fx div[style*='height:5px'],.fx div[style*='height:8px']>div,.fx div[style*='height:12px']>div{transform-origin:left center;animation:fxGrow 1s cubic-bezier(.22,.61,.36,1) .2s both}.fx div[style*='border-radius:5px']{animation:fxPop .7s ease .12s both}.fxk>div{animation:fxPop .8s cubic-bezier(.22,.61,.36,1) both}.fxk>div:nth-child(1){animation-delay:0s}.fxk>div:nth-child(2){animation-delay:0.09s}.fxk>div:nth-child(3){animation-delay:0.18s}.fxk>div:nth-child(4){animation-delay:0.27s}.fxk>div:nth-child(5){animation-delay:0.36s}.fxk>div:nth-child(6){animation-delay:0.45s}@keyframes fxFade{from{opacity:0}to{opacity:1}}.fx div[style*='height:100%']{transform-origin:left center;animation:fxGrow 1.1s cubic-bezier(.22,.61,.36,1) .3s both}.fx div[style*='width:2px']{animation:fxFade .6s ease 1.1s both}.fx div[style*='repeat(4,1fr)']>div{animation:fxPop .75s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='repeat(4,1fr)']>div:nth-child(2){animation-delay:0.1s}.fx div[style*='repeat(4,1fr)']>div:nth-child(3){animation-delay:0.2s}.fx div[style*='repeat(4,1fr)']>div:nth-child(4){animation-delay:0.3s}</style><div class='fx fxk' style='" & Font & "width:100%;height:250px;box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;'>" & Cards & "</div>"
+
+// ---------------------------------------------
+MEASURE 'NAV MENU HTML' =
+VAR cRed = "#111A2E"
+VAR cRedDk = "#0D1526"
+VAR cInk = "#060B16"
+VAR cMuted = "#5B6770"
+VAR cLine = "#B6C7E0"
+VAR cBg = "#F4F7FC"
+VAR cTeal = "#111A2E"
+VAR cTeal2 = "#3DA5FF"
+VAR cGood = "#067647"
+VAR cGoodBg = "#ECFDF3"
+VAR cBad = "#D92D20"
+VAR cBadBg = "#FEF3F2"
+VAR cWarn = "#B54708"
+VAR cWarnBg = "#FFFAEB"
+VAR cYel = "#7CC0FF"
+VAR Font = "font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums;color:" & cInk & ";"
+VAR Panel = "background:#FFFFFF;border:1px solid " & cLine & ";border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;"
+VAR Hdr = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-bottom:1px solid " & cLine & ";flex:0 0 auto;"
+VAR HdrT = "font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:" & cTeal & ";border-left:3px solid " & cRed & ";padding-left:8px;line-height:14px;white-space:nowrap;"
+VAR Meta = "font-size:10px;font-weight:600;color:" & cMuted & ";white-space:nowrap;"
+VAR Lbl = "font-size:9.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:" & cMuted & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+VAR Big = "font-weight:700;color:" & cInk & ";line-height:1.1;white-space:nowrap;"
+VAR Unit = "font-size:10px;font-weight:600;color:" & cMuted & ";margin-left:2px;"
+VAR RowSt = "height:34px;box-sizing:border-box;margin-bottom:3px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:8px;background:" & cBg & ";border-left:3px solid " & cRed & ";min-width:0;"
+VAR Badge = "flex:0 0 auto;width:20px;height:20px;border-radius:10px;background:" & cRed & ";color:#FFFFFF;font-size:10px;font-weight:700;text-align:center;line-height:20px;"
+VAR ListHtml =
+    CONCATENATEX(
+        'Page List',
+        "<div style='" & RowSt & "'><span style='" & Badge & "'>" & 'Page List'[Order] & "</span>" &
+        "<span style='font-size:12px;font-weight:700;color:" & cTeal & ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" & 'Page List'[Page] & "</span></div>",
+        "", 'Page List'[Order], ASC
+    )
+RETURN
+"<style>@keyframes fxRow{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}@keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fxPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.fx div[style*='flex:0 0 26px'],.fx div[style*='flex:0 0 38px']{animation:fxRow .65s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='flex:0 0 26px']:nth-child(2),.fx div[style*='flex:0 0 38px']:nth-child(2){animation-delay:0.045s}.fx div[style*='flex:0 0 26px']:nth-child(3),.fx div[style*='flex:0 0 38px']:nth-child(3){animation-delay:0.09s}.fx div[style*='flex:0 0 26px']:nth-child(4),.fx div[style*='flex:0 0 38px']:nth-child(4){animation-delay:0.135s}.fx div[style*='flex:0 0 26px']:nth-child(5),.fx div[style*='flex:0 0 38px']:nth-child(5){animation-delay:0.18s}.fx div[style*='flex:0 0 26px']:nth-child(6),.fx div[style*='flex:0 0 38px']:nth-child(6){animation-delay:0.225s}.fx div[style*='flex:0 0 26px']:nth-child(7),.fx div[style*='flex:0 0 38px']:nth-child(7){animation-delay:0.27s}.fx div[style*='flex:0 0 26px']:nth-child(8),.fx div[style*='flex:0 0 38px']:nth-child(8){animation-delay:0.315s}.fx div[style*='flex:0 0 26px']:nth-child(9),.fx div[style*='flex:0 0 38px']:nth-child(9){animation-delay:0.36s}.fx div[style*='flex:0 0 26px']:nth-child(10),.fx div[style*='flex:0 0 38px']:nth-child(10){animation-delay:0.405s}.fx div[style*='flex:0 0 26px']:nth-child(11),.fx div[style*='flex:0 0 38px']:nth-child(11){animation-delay:0.45s}.fx div[style*='flex:0 0 26px']:nth-child(12),.fx div[style*='flex:0 0 38px']:nth-child(12){animation-delay:0.495s}.fx div[style*='flex:0 0 26px']:nth-child(13),.fx div[style*='flex:0 0 38px']:nth-child(13){animation-delay:0.54s}.fx div[style*='flex:0 0 26px']:nth-child(14),.fx div[style*='flex:0 0 38px']:nth-child(14){animation-delay:0.585s}.fx div[style*='height:14px']>div,.fx div[style*='height:5px'],.fx div[style*='height:8px']>div,.fx div[style*='height:12px']>div{transform-origin:left center;animation:fxGrow 1s cubic-bezier(.22,.61,.36,1) .2s both}.fx div[style*='border-radius:5px']{animation:fxPop .7s ease .12s both}.fxk>div{animation:fxPop .8s cubic-bezier(.22,.61,.36,1) both}.fxk>div:nth-child(1){animation-delay:0s}.fxk>div:nth-child(2){animation-delay:0.09s}.fxk>div:nth-child(3){animation-delay:0.18s}.fxk>div:nth-child(4){animation-delay:0.27s}.fxk>div:nth-child(5){animation-delay:0.36s}.fxk>div:nth-child(6){animation-delay:0.45s}@keyframes fxFade{from{opacity:0}to{opacity:1}}.fx div[style*='height:100%']{transform-origin:left center;animation:fxGrow 1.1s cubic-bezier(.22,.61,.36,1) .3s both}.fx div[style*='width:2px']{animation:fxFade .6s ease 1.1s both}.fx div[style*='repeat(4,1fr)']>div{animation:fxPop .75s cubic-bezier(.22,.61,.36,1) both}.fx div[style*='repeat(4,1fr)']>div:nth-child(2){animation-delay:0.1s}.fx div[style*='repeat(4,1fr)']>div:nth-child(3){animation-delay:0.2s}.fx div[style*='repeat(4,1fr)']>div:nth-child(4){animation-delay:0.3s}</style><div class='fx' style='" & Font & "width:100%;height:370px;box-sizing:border-box;overflow:hidden;'>" & ListHtml & "</div>"
+

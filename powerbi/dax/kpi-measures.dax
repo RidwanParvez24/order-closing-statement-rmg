@@ -1,0 +1,725 @@
+// 130 measures exported from the Order Closing Statement model
+
+// ---------------------------------------------
+MEASURE 'TOTAL CLOSED JOBS' =
+DISTINCTCOUNT(Order_Closing[JOB NUMBER])
+
+// ---------------------------------------------
+MEASURE 'TOTAL ORDER QTY' =
+SUM(Order_Closing[ORDER QNTY (PCS) (AS PER BOOKING)])
+
+// ---------------------------------------------
+MEASURE 'TOTAL SHIPPED QTY' =
+SUM(Order_Closing[TOTAL EXFACTORY])
+
+// ---------------------------------------------
+MEASURE 'TOTAL SEWING OUTPUT' =
+SUM(Order_Closing[TOTAL SEW OUTPUT QTY])
+
+// ---------------------------------------------
+MEASURE 'ACTUAL YARN LOSS%' =
+DIVIDE(
+    [ACTUAL YARN LOSS (KG)],
+    [NET YARN ISSUE (MEASURE)]
+)
+
+// ---------------------------------------------
+MEASURE 'DF ACTUAL PROCESS LOSS %' =
+DIVIDE(
+    SUM(Order_Closing[BATCH]) - SUM(Order_Closing[FINISH PRODUCTION]),
+    SUM(Order_Closing[BATCH])
+)
+
+// ---------------------------------------------
+MEASURE 'CUTTING LOSS %' =
+DIVIDE([ACTUAL CUTTING QTY] - [TOTAL ORDER QTY], [TOTAL ORDER QTY])
+
+// ---------------------------------------------
+MEASURE 'SEWING LOSS %' =
+DIVIDE([SEWING LOSS QTY], [TOTAL SEWING INPUT])
+
+// ---------------------------------------------
+MEASURE 'LEFTOVER GMTS %' =
+DIVIDE([LEFTOVER GMTS], [TOTAL SEWING OUTPUT])
+
+// ---------------------------------------------
+MEASURE 'ORDER-TO-CUT %' =
+DIVIDE(
+    SUM(Order_Closing[TOTAL ACTUAL CUTTING IN (PCS)]),
+    SUM(Order_Closing[ORDER QNTY (PCS) (AS PER BOOKING)])
+)
+
+// ---------------------------------------------
+MEASURE 'CUT-TO-SHIP %' =
+DIVIDE(
+    SUM(Order_Closing[TOTAL EXFACTORY]),
+    SUM(Order_Closing[TOTAL ACTUAL CUTTING IN (PCS)])
+)
+
+// ---------------------------------------------
+MEASURE 'ORDER-TO-SHIP %' =
+DIVIDE(
+    SUM(Order_Closing[TOTAL EXFACTORY]),
+    SUM(Order_Closing[ORDER QNTY (PCS) (AS PER BOOKING)])
+)
+
+// ---------------------------------------------
+MEASURE 'LEFTOVER GMTS' =
+MAX ( 0, [TOTAL SEWING OUTPUT] - [TOTAL SHIPPED QTY] )
+
+// ---------------------------------------------
+MEASURE 'EXCESS SHIPMENT' =
+VAR RAWVALUE = [SHIPMENT EXCESS/SHORT]
+RETURN
+IF(RAWVALUE > 0, RAWVALUE, BLANK())
+
+// ---------------------------------------------
+MEASURE 'TOTAL SEWING INPUT' =
+SUM(Order_Closing[TOTAL SEW INPUT QTY])
+
+// ---------------------------------------------
+MEASURE 'SEWING LOSS QTY' =
+SUM(Order_Closing[TOTAL SEW INPUT QTY]) - SUM(Order_Closing[TOTAL SEW OUTPUT QTY])
+
+// ---------------------------------------------
+MEASURE 'TOTAL FINISH FABRIC MAIN BOOKING' =
+SUM(Order_Closing[FINISH FABRIC MAIN BOOKING])
+
+// ---------------------------------------------
+MEASURE 'TOTAL FINISH FABRIC SHORT BOOKING' =
+SUM(Order_Closing[FINISH FABRIC SHORT BOOKING])
+
+// ---------------------------------------------
+MEASURE 'TOTAL GREY FABRIC MAIN BOOKING' =
+SUM(Order_Closing[GREY FABRIC MAIN BOOKING])
+
+// ---------------------------------------------
+MEASURE 'NET FINISH FABRIC BOOKING' =
+[TOTAL FINISH FABRIC MAIN BOOKING]+[TOTAL FINISH FABRIC SHORT BOOKING]
+
+// ---------------------------------------------
+MEASURE 'NET GREY FABRIC BOOKOING' =
+[TOTAL GREY FABRIC MAIN BOOKING] +[TOTAL GREY FABRIC SHORT BOOKING]
+
+// ---------------------------------------------
+MEASURE 'TOTAL GREY FABRIC SHORT BOOKING' =
+SUM(Order_Closing[GREY FABRIC SHORT BOOKING])
+
+// ---------------------------------------------
+MEASURE 'NET YARN ISSUE (MEASURE)' =
+SUM(Order_Closing[NET YARN ISSUE])
+
+// ---------------------------------------------
+MEASURE 'KNITTING PRODUCTION' =
+SUM(Order_Closing[KNITTING(GREY) PRODUCTION])
+
+// ---------------------------------------------
+MEASURE 'KNITTING APPROVED PROCESS LOSS %' =
+CALCULATE(
+    AVERAGE(Order_Closing[KNITTING PROCESS LOSS YARN % (SOP)]),
+    Order_Closing[KNITTING PROCESS LOSS YARN % (SOP)] > 0
+)
+
+// ---------------------------------------------
+MEASURE 'KNITTING APPROVED PROCESS LOSS (KG)' =
+[NET YARN ISSUE (MEASURE)] * [KNITTING APPROVED PROCESS LOSS %]
+
+// ---------------------------------------------
+MEASURE 'ACTUAL YARN LOSS (KG)' =
+[NET YARN ISSUE (MEASURE)] - [KNITTING PRODUCTION]
+
+// ---------------------------------------------
+MEASURE 'VARIANCE (BUDGET VS ACTUAL): YARN' =
+[KNITTING APPROVED PROCESS LOSS (KG)] - [ACTUAL YARN LOSS (KG)]
+
+// ---------------------------------------------
+MEASURE 'GREY FABRIC DELIVERY TO STORE' =
+SUM(Order_Closing[GREY FABRIC DELIVERY TO STORE])
+
+// ---------------------------------------------
+MEASURE 'GREY IN HAND (KNITTING)' =
+[KNITTING PRODUCTION] - [GREY FABRIC DELIVERY TO STORE]
+
+// ---------------------------------------------
+MEASURE 'GREY RECEIVED BY STORE' =
+SUM(Order_Closing[GREY FABRIC RECEIVE BY STORE])
+
+// ---------------------------------------------
+MEASURE 'GREY FABRIC TRF IN' =
+CALCULATE(
+    SUM(Order_Closing[GREY NET TRANSFER]),
+    Order_Closing[GREY NET TRANSFER] > 0
+)
+
+// ---------------------------------------------
+MEASURE 'GREY FABRIC TRF OUT' =
+CALCULATE(
+    SUM(Order_Closing[GREY NET TRANSFER]),
+    Order_Closing[GREY NET TRANSFER] < 0
+) * -1
+
+// ---------------------------------------------
+MEASURE 'NET GREY FABRIC RECEIVED' =
+[GREY RECEIVED BY STORE] + [GREY FABRIC TRF IN] - [GREY FABRIC TRF OUT] + [TOTAL GREY PURCHASE]
+
+// ---------------------------------------------
+MEASURE 'GREY FABRIC ISSUE TO BATCH' =
+SUM(Order_Closing[ISSUE TO BATCH])
+
+// ---------------------------------------------
+MEASURE 'GREY IN HAND (GREY STORE)' =
+[NET GREY FABRIC RECEIVED] - [GREY FABRIC ISSUE TO BATCH]
+
+// ---------------------------------------------
+MEASURE 'GREY FABRIC ISSUE TO DYEING' =
+SUM(Order_Closing[BATCH])
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC PRODUCTION' =
+SUM(Order_Closing[FINISH PRODUCTION])
+
+// ---------------------------------------------
+MEASURE 'DF APPROVED PROCESS LOSS %' =
+CALCULATE(
+    AVERAGE(Order_Closing[DYEING PROCESS LOSS% (SOP)]),
+    Order_Closing[DYEING PROCESS LOSS% (SOP)] > 0
+)
+
+// ---------------------------------------------
+MEASURE 'DF APPROVED PROCESS LOSS (KG)' =
+[GREY FABRIC ISSUE TO DYEING] * [DF APPROVED PROCESS LOSS %]
+
+// ---------------------------------------------
+MEASURE 'DF ACTUAL LOSS (KG)' =
+[GREY FABRIC ISSUE TO DYEING] - [FINISH FABRIC PRODUCTION]
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC RECEIVED BY STORE' =
+SUM(Order_Closing[FINISH FABRIC RECEIVE BY STORE])
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC IN HAND (DF)' =
+[UNDELIVERED FINISH FABRIC] + [UNRECEIVED FINISH FABRIC]
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC DELIVERY TO STORE (MEASURE)' =
+SUM(Order_Closing[FINISH FABRIC DELIVERY TO STORE])
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC PURCHASE (KG)' =
+SUM(Order_Closing[FINISH PURCHASE QTY (KG)])
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC TRF IN' =
+CALCULATE(
+    SUM(Order_Closing[FINISH NET TRANSFER]),
+    Order_Closing[FINISH NET TRANSFER] > 0
+)
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC TRF OUT' =
+CALCULATE(
+    SUM(Order_Closing[FINISH NET TRANSFER]),
+    Order_Closing[FINISH NET TRANSFER] < 0
+) * -1
+
+// ---------------------------------------------
+MEASURE 'NET FINISH FABRIC RECEIVED' =
+[FINISH FABRIC RECEIVED BY STORE]  + [FINISH FABRIC TRF IN] - [FINISH FABRIC TRF OUT] + [FINISH FABRIC PURCHASE (KG)]
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC ISSUE TO CUTTING' =
+SUM(Order_Closing[NET ISSUE TO CUTTING (KG)])
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC IN HAND (FINISH STORE)' =
+[NET FINISH FABRIC RECEIVED] - [FINISH FABRIC ISSUE TO CUTTING]
+
+// ---------------------------------------------
+MEASURE 'FIN FABRIC MAN ADJUST (MEASURE)' =
+SUM(Order_Closing[FIN FABRIC MAN ADJUST])
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC IN HAND (CUTTING)' =
+SUM(Order_Closing[LEFT OVER FABRIC CUTTING])
+
+// ---------------------------------------------
+MEASURE 'NET FINISH FABRIC CONSUME BY CUTTING (KG)' =
+[FINISH FABRIC ISSUE TO CUTTING] + [FIN FABRIC MAN ADJUST (MEASURE)] - [FINISH FABRIC IN HAND (CUTTING)]
+
+// ---------------------------------------------
+MEASURE 'TOTAL PLAN CUT (PCS)' =
+SUM(Order_Closing[TOTAL PLAN CUT IN (PCS) AS PER BOOKING])
+
+// ---------------------------------------------
+MEASURE 'ACTUAL CUTTING QTY' =
+SUM(Order_Closing[TOTAL ACTUAL CUTTING IN (PCS)])
+
+// ---------------------------------------------
+MEASURE 'BOOKING CUTTING CONSUMPTION PER DZN' =
+DIVIDE([TOTAL FINISH FABRIC MAIN BOOKING], [TOTAL PLAN CUT (PCS)]) * 12
+
+// ---------------------------------------------
+MEASURE 'ACTUAL CUTTING CONSUMPTION PER DZN' =
+DIVIDE([NET FINISH FABRIC CONSUME BY CUTTING (KG)], [ACTUAL CUTTING QTY]) * 12
+
+// ---------------------------------------------
+MEASURE 'BOOKING FABRIC CONSUMPTION (KG)' =
+([BOOKING CUTTING CONSUMPTION PER DZN] * [ACTUAL CUTTING QTY]) / 12
+
+// ---------------------------------------------
+MEASURE 'ACTUAL CUTTING LOSS QTY (KG)' =
+[NET FINISH FABRIC CONSUME BY CUTTING (KG)] - [BOOKING FABRIC CONSUMPTION (KG)]
+
+// ---------------------------------------------
+MEASURE 'ACTUAL CUTTING LOSS %' =
+DIVIDE([ACTUAL CUTTING LOSS QTY (KG)], [BOOKING FABRIC CONSUMPTION (KG)])
+
+// ---------------------------------------------
+MEASURE 'ACTUAL CUTTING LOSS (PCS WISE) %' =
+DIVIDE([ACTUAL CUTTING QTY] - [TOTAL ORDER QTY], [TOTAL ORDER QTY])
+
+// ---------------------------------------------
+MEASURE 'FINISHING(RMG) RECEIVE' =
+SUM(Order_Closing[TOTAL FINISHING RCVD QTY])
+
+// ---------------------------------------------
+MEASURE 'EX FACTORY' =
+SUM(Order_Closing[TOTAL EXFACTORY])
+
+// ---------------------------------------------
+MEASURE 'UNDELIVERED FINISH FABRIC' =
+[FINISH FABRIC PRODUCTION] - [FINISH FABRIC DELIVERY TO STORE (MEASURE)]
+
+// ---------------------------------------------
+MEASURE 'LEFT OVER GREY FABRIC' =
+[GREY IN HAND (GREY STORE)]
+
+// ---------------------------------------------
+MEASURE 'LEFT OVER FINISH FABRIC PRODUCTION LEVEL' =
+[FINISH FABRIC IN HAND (FINISH STORE)]
+
+// ---------------------------------------------
+MEASURE 'TOTAL EXCESS %' =
+DIVIDE([EXCESS SHIPMENT],[TOTAL ORDER QTY])
+
+// ---------------------------------------------
+MEASURE 'Left Over Finish Fabric' =
+[FINISH FABRIC IN HAND (DF)] + [FINISH FABRIC IN HAND (FINISH STORE)] + [FINISH FABRIC IN HAND (CUTTING)]
+
+// ---------------------------------------------
+MEASURE 'DF Loss Gauge Color' =
+VAR ActualV = [DF ACTUAL LOSS (KG)]
+VAR TargetV = [DF APPROVED PROCESS LOSS (KG)]
+RETURN
+IF(
+    ISBLANK(ActualV) || ISBLANK(TargetV),
+    "#CCCCCC",
+    IF(ActualV > TargetV, "#060B16", "#4FD1C5")
+)
+
+// ---------------------------------------------
+MEASURE 'Knitting Maximum Value' =
+[KNITTING APPROVED PROCESS LOSS (KG)] * 1.3
+
+// ---------------------------------------------
+MEASURE 'DF Loss Gauge Max' =
+VAR ActualV = [DF ACTUAL LOSS (KG)]
+VAR TargetV = [DF APPROVED PROCESS LOSS (KG)]
+VAR MaxV = MAX(ActualV, TargetV)
+RETURN
+IF(ISBLANK(MaxV) || MaxV = 0, 1000, MaxV * 1.3)
+
+// ---------------------------------------------
+MEASURE 'Yarn Loss Gauge Max' =
+VAR ActualV = [ACTUAL YARN LOSS (KG)]
+VAR TargetV = [KNITTING APPROVED PROCESS LOSS (KG)]
+VAR MaxV = MAX(ActualV, TargetV)
+RETURN
+IF(ISBLANK(MaxV) || MaxV = 0, 1000, MaxV * 1.3)
+
+// ---------------------------------------------
+MEASURE 'Yarn Loss Gauge Color' =
+VAR ActualV = [ACTUAL YARN LOSS (KG)]
+VAR TargetV = [KNITTING APPROVED PROCESS LOSS (KG)]
+RETURN
+IF(
+    ISBLANK(ActualV) || ISBLANK(TargetV),
+    "#CCCCCC",
+    IF(ActualV > TargetV, "#060B16", "#4FD1C5")
+)
+
+// ---------------------------------------------
+MEASURE 'BUYER DISPLAY' =
+IF(
+    HASONEVALUE(Order_Closing[BUYER BRAND]),
+    SELECTEDVALUE(Order_Closing[BUYER BRAND]),
+    "ALL"
+)
+
+// ---------------------------------------------
+MEASURE 'SEASON DISPLAY' =
+IF(
+    HASONEVALUE(Order_Closing[SEASON]),
+    SELECTEDVALUE(Order_Closing[SEASON]),
+    "ALL"
+)
+
+// ---------------------------------------------
+MEASURE 'SELECT JOB DISPLAY' =
+IF(
+    HASONEVALUE(Order_Closing[JOB NUMBER]),
+    SELECTEDVALUE(Order_Closing[JOB NUMBER]),
+    "ALL"
+)
+
+// ---------------------------------------------
+MEASURE 'ORDER QTY DISPLAY' =
+FORMAT([TOTAL ORDER QTY], "#,##0") & " Pcs"
+
+// ---------------------------------------------
+MEASURE 'DF LOSS FLAG COLOR' =
+VAR AVGLOSS = [DF ACTUAL PROCESS LOSS %]
+RETURN
+IF(
+    ISBLANK(AVGLOSS),
+    "#CCCCCC",
+    IF(AVGLOSS > 0.13, "#060B16", "#4FD1C5")
+)
+
+// ---------------------------------------------
+MEASURE 'DF LOSS FLAG' =
+VAR AVGLOSS = [DF ACTUAL PROCESS LOSS %]
+RETURN
+IF(
+    ISBLANK(AVGLOSS),
+    "",
+    IF(
+        AVGLOSS > 0.13,
+        "⚠ D&F Loss avg " & FORMAT(AVGLOSS, "0.00%") & " above SOP target (12.0%) — owner: Production / D&F Technical",
+        "✓ D&F Loss within tolerance (" & FORMAT(AVGLOSS, "0.00%") & ")"
+    )
+)
+
+// ---------------------------------------------
+MEASURE 'YARN LOSS FLAG' =
+VAR AVGLOSS = [ACTUAL YARN LOSS%]
+RETURN
+IF(
+    ISBLANK(AVGLOSS),
+    "",
+    IF(
+        AVGLOSS > 0.13,
+        "⚠ Yarn Loss avg " & FORMAT(AVGLOSS, "0.00%") & " above SOP target — owner: Knitting Production",
+        "✓ Yarn Loss within tolerance (" & FORMAT(AVGLOSS, "0.00%") & ")"
+    )
+)
+
+// ---------------------------------------------
+MEASURE 'YARN LOSS FLAG COLOR' =
+VAR AVGLOSS = [ACTUAL YARN LOSS%]
+RETURN
+IF(
+    ISBLANK(AVGLOSS),
+    "#CCCCCC",
+    IF(AVGLOSS > 0.13, "#060B16", "#4FD1C5")
+)
+
+// ---------------------------------------------
+MEASURE 'ON TIME SHIPMENT' =
+CALCULATE(
+    COUNTROWS(Order_Closing),
+    Order_Closing[SHIPMENT STATUS] = "On Time"
+)
+
+// ---------------------------------------------
+MEASURE 'DELAYED SHIPMENT' =
+CALCULATE(
+    COUNTROWS(Order_Closing),
+    Order_Closing[SHIPMENT STATUS] = "Delay"
+)
+
+// ---------------------------------------------
+MEASURE 'ON TIME %' =
+DIVIDE(
+    [ON TIME SHIPMENT],
+    [ON TIME SHIPMENT] + [DELAYED SHIPMENT]
+)
+
+// ---------------------------------------------
+MEASURE 'AVG DELAY DAYS' =
+AVERAGEX(
+    FILTER(Order_Closing, Order_Closing[SHIPMENT STATUS] = "Delay"),
+    Order_Closing[DELAY DAYS]
+)
+
+// ---------------------------------------------
+MEASURE 'TOTAL SHORTAGE' =
+VAR RAWVALUE = [SHIPMENT EXCESS/SHORT]
+RETURN
+IF(RAWVALUE < 0, -RAWVALUE, BLANK())
+
+// ---------------------------------------------
+MEASURE 'TOTAL ORDER VALUE' =
+SUMX(
+    Order_Closing,
+    Order_Closing[ORDER QNTY (PCS) (AS PER BOOKING)] * Order_Closing[AVG UNIT PRICE]
+)
+
+// ---------------------------------------------
+MEASURE 'DELAY %' =
+1 - [ON TIME %]
+
+// ---------------------------------------------
+MEASURE 'PORTFOLIO STATUS' =
+VAR JOBSELECTED = HASONEVALUE(Order_Closing[JOB NUMBER])
+VAR SHIPPCT = [ORDER-TO-SHIP %]
+VAR B_YARN = IF([YARN LOSS VARIANCE %] > 0, 1, 0)
+VAR B_DF = IF([DF LOSS VARIANCE %] > 0, 1, 0)
+VAR B_CUT = IF([EXCESS CUT %] > [EXCESS CUT SOP %], 1, 0)
+VAR B_SEW = IF([SEWING REJECT %] > [SEWING REJECT SOP %], 1, 0)
+VAR B_SHIP = IF(SHIPPCT < 1, 1, 0)
+VAR MISSES = B_YARN + B_DF + B_CUT + B_SEW + B_SHIP
+RETURN
+IF(
+    JOBSELECTED,
+    SWITCH(TRUE(), MISSES = 0, "JOB PASS", MISSES <= 2, "ON TRACK", "BELOW AVERAGE"),
+    SWITCH(TRUE(), MISSES = 0, "EXCELLENT", MISSES <= 2, "PORTFOLIO WATCH", "PORTFOLIO CRITICAL")
+)
+
+// ---------------------------------------------
+MEASURE 'PORTFOLIO STATUS COLOR' =
+SWITCH(
+    [PORTFOLIO STATUS],
+    "Excellent", "#02970F",
+    "JOB PASS", "#02970F",
+    "PORTFOLIO WATCH", "#F4A324",
+    "On Track", "#F4A324",
+    "PORTFOLIO CRITICAL", "#B00020",
+    "Below Average", "#E60415",
+    "#CCCCCC"
+)
+
+// ---------------------------------------------
+MEASURE 'LAST EX-FACTORY DISPLAY' =
+VAR JOBSELECTED = HASONEVALUE(Order_Closing[JOB NUMBER])
+RETURN
+IF(
+    NOT JOBSELECTED,
+    "-",
+    IFERROR(
+        FORMAT(SELECTEDVALUE(Order_Closing[EX FACTORY DATE]), "DD-MMM-YYYY"),
+        "-"
+    )
+)
+
+// ---------------------------------------------
+MEASURE 'FOB DISPLAY' =
+VAR JOBSELECTED = HASONEVALUE(Order_Closing[JOB NUMBER])
+RETURN
+IF(
+    NOT JOBSELECTED,
+    "Multi",
+    "$" & FORMAT(
+        IFERROR(SELECTEDVALUE(Order_Closing[AVG UNIT PRICE]), 0),
+        "0.00"
+    ) & "/pc"
+)
+
+// ---------------------------------------------
+MEASURE 'ORDER VALUE DISPLAY' =
+"$" & FORMAT([TOTAL ORDER VALUE], "#,##0")
+
+// ---------------------------------------------
+MEASURE 'TOTAL EX-FACTORY VALUE' =
+SUMX(
+    Order_Closing,
+    Order_Closing[TOTAL EXFACTORY] * Order_Closing[AVG UNIT PRICE]
+)
+
+// ---------------------------------------------
+MEASURE 'EX FACTORY VALUE DISPLAY' =
+"$" & FORMAT([TOTAL EX-FACTORY VALUE], "#,##0")
+
+// ---------------------------------------------
+MEASURE 'DELIVERY FLAG COLOR' =
+VAR JOBSELECTED = HASONEVALUE(Order_Closing[JOB NUMBER])
+VAR ONTIMEPCT = [ON TIME %]
+RETURN
+IF(
+    JOBSELECTED,
+    "#CCCCCC",
+    IF(ONTIMEPCT < 0.7, "#060B16", "#4FD1C5")
+)
+
+// ---------------------------------------------
+MEASURE 'DELIVERY FLAG' =
+VAR JOBSELECTED = HASONEVALUE(Order_Closing[JOB NUMBER])
+VAR ONTIMEPCT = [ON TIME %]
+VAR DELAYEDCOUNT = [DELAYED SHIPMENT]
+VAR TOTALCOUNT = DISTINCTCOUNT(Order_Closing[JOB NUMBER])
+RETURN
+IF(
+    JOBSELECTED,
+    "See Individual Job-Wise Closing Report for job-specific alerts",
+    IF(
+        ONTIMEPCT < 0.7,
+        "⚠ Delivery: " & DELAYEDCOUNT & " of " & TOTALCOUNT & " jobs delayed (" & FORMAT(1 - ONTIMEPCT, "0.0%") & ") — owner: Planning & Commercial",
+        "✓ Delivery performance within tolerance (" & FORMAT(ONTIMEPCT, "0.0%") & " on-time)"
+    )
+)
+
+// ---------------------------------------------
+MEASURE 'Yarn Loss % Gauge Max' =
+VAR ActualV = [ACTUAL YARN LOSS%]
+VAR TargetV = [KNITTING APPROVED PROCESS LOSS %]
+VAR MaxV = MAX(ActualV, TargetV)
+RETURN
+IF(ISBLANK(MaxV) || MaxV = 0, 0.05, MaxV * 1.3)
+
+// ---------------------------------------------
+MEASURE 'Yarn Loss % Gauge Color' =
+VAR ActualV = [ACTUAL YARN LOSS%]
+VAR TargetV = [KNITTING APPROVED PROCESS LOSS %]
+RETURN
+IF(
+    ISBLANK(ActualV) || ISBLANK(TargetV),
+    "#CCCCCC",
+    IF(ActualV > TargetV, "#060B16", "#4FD1C5")
+)
+
+// ---------------------------------------------
+MEASURE 'DF Loss % Gauge Max' =
+VAR ActualV = [DF ACTUAL PROCESS LOSS %]
+VAR TargetV = [DF APPROVED PROCESS LOSS %]
+VAR MaxV = MAX(ActualV, TargetV)
+RETURN
+IF(ISBLANK(MaxV) || MaxV = 0, 0.20, MaxV * 1.3)
+
+// ---------------------------------------------
+MEASURE 'DF Loss % Gauge Color' =
+VAR ActualV = [DF ACTUAL PROCESS LOSS %]
+VAR TargetV = [DF APPROVED PROCESS LOSS %]
+RETURN
+IF(
+    ISBLANK(ActualV) || ISBLANK(TargetV),
+    "#CCCCCC",
+    IF(ActualV > TargetV, "#060B16", "#4FD1C5")
+)
+
+// ---------------------------------------------
+MEASURE 'ORDER TO CUTTING EXCESS/SHORT' =
+[ACTUAL CUTTING QTY] - [TOTAL ORDER QTY]
+
+// ---------------------------------------------
+MEASURE 'ORDER TO CUTTING EXCESS/SHORT %' =
+DIVIDE([ORDER TO CUTTING EXCESS/SHORT], [TOTAL ORDER QTY])
+
+// ---------------------------------------------
+MEASURE 'ORDER TO SEWING (RMG) EXCESS/SHORT' =
+[TOTAL SEWING INPUT] - [TOTAL ORDER QTY]
+
+// ---------------------------------------------
+MEASURE 'ORDER TO SEWING (RMG) EXCESS/SHORT %' =
+DIVIDE([ORDER TO SEWING (RMG) EXCESS/SHORT], [TOTAL ORDER QTY])
+
+// ---------------------------------------------
+MEASURE 'ORDER TO FINISHING EXCESS/SHORT' =
+[FINISHING(RMG) RECEIVE] - [TOTAL ORDER QTY]
+
+// ---------------------------------------------
+MEASURE 'ORDER TO FINISHING EXCESS/SHORT %' =
+DIVIDE([ORDER TO FINISHING EXCESS/SHORT], [TOTAL ORDER QTY])
+
+// ---------------------------------------------
+MEASURE 'SHIPMENT EXCESS/SHORT' =
+[EX FACTORY] - [TOTAL ORDER QTY]
+
+// ---------------------------------------------
+MEASURE 'TOTAL GREY PURCHASE' =
+SUM(Order_Closing[GREY PURCHASE])
+
+// ---------------------------------------------
+MEASURE 'UNRECEIVED FINISH FABRIC' =
+[FINISH FABRIC DELIVERY TO STORE (MEASURE)] - [FINISH FABRIC RECEIVED BY STORE]
+
+// ---------------------------------------------
+MEASURE 'TOTAL PRINT INPUT' =
+SUM(Order_Closing[TOTAL PRINT ISSUE QTY])
+
+// ---------------------------------------------
+MEASURE 'TOTAL PRINT OUTPUT' =
+SUM(Order_Closing[TOTAL PRINT RECEIVE  QTY])
+
+// ---------------------------------------------
+MEASURE 'PRINT REJECTION QTY' =
+[TOTAL PRINT INPUT] - [TOTAL PRINT OUTPUT]
+
+// ---------------------------------------------
+MEASURE 'PRINT REJECTION %' =
+DIVIDE([PRINT REJECTION QTY], [TOTAL PRINT INPUT])
+
+// ---------------------------------------------
+MEASURE 'TOTAL EMB INPUT' =
+SUM(Order_Closing[TOTAL EMB ISSUE QTY])
+
+// ---------------------------------------------
+MEASURE 'TOTAL EMB OUTPUT' =
+SUM(Order_Closing[TOTAL EMB RECEIVE  QTY])
+
+// ---------------------------------------------
+MEASURE 'EMB REJECTION QTY' =
+[TOTAL EMB INPUT] - [TOTAL EMB OUTPUT]
+
+// ---------------------------------------------
+MEASURE 'EMB REJECTION %' =
+DIVIDE([EMB REJECTION QTY], [TOTAL EMB INPUT])
+
+// ---------------------------------------------
+MEASURE 'TOTAL WASH INPUT' =
+SUM(Order_Closing[TOTAL WASH ISSUE QTY])
+
+// ---------------------------------------------
+MEASURE 'TOTAL WASH OUTPUT' =
+SUM(Order_Closing[TOTAL WASH RECEIVE  QTY])
+
+// ---------------------------------------------
+MEASURE 'WASH REJECTION QTY' =
+[TOTAL WASH INPUT] - [TOTAL WASH OUTPUT]
+
+// ---------------------------------------------
+MEASURE 'WASH REJECTION %' =
+DIVIDE([WASH REJECTION QTY], [TOTAL WASH INPUT])
+
+// ---------------------------------------------
+MEASURE 'SHIPMENT EXCESS/SHORT %' =
+DIVIDE([SHIPMENT EXCESS/SHORT], [TOTAL ORDER QTY])
+
+// ---------------------------------------------
+MEASURE 'CUTTING CONSUMPTION VARIANCE PER DZN' =
+[ACTUAL CUTTING CONSUMPTION PER DZN] - [BOOKING CUTTING CONSUMPTION PER DZN]
+
+// ---------------------------------------------
+MEASURE 'NET FINISH FABRIC RECEIVE(YDS/KG/MTR)' =
+[FINISH FABRIC RECEIVED BY STORE] + [FINISH FABRIC PURCHASE (KG/MTR/YDS) BY STORE] + [FINISH FABRIC TRF IN] - [FINISH FABRIC TRF OUT]
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC PURCHASE (KG/MTR/YDS) BY STORE' =
+SUM(Order_Closing[FINISH PURCHASE (YDS/MTR/KG)])
+
+// ---------------------------------------------
+MEASURE 'FINISH FABRIC ISSUE TO CUTTING (KG/YDS/MTR)' =
+SUM(Order_Closing[ISSUE TO CUTTING (YDS/MTR/KG)])
+
+// ---------------------------------------------
+MEASURE 'TEAM MEMBER DISPLAY' =
+"TEAM MEMBER : " & IF(HASONEVALUE(Order_Closing[TEAM MEMBER]), SELECTEDVALUE(Order_Closing[TEAM MEMBER]), "ALL")
+
+// ---------------------------------------------
+MEASURE 'TEAM LEADER DISPLAY' =
+"TEAM LEADER : " & IF(HASONEVALUE(Order_Closing[TEAM LEADER]), SELECTEDVALUE(Order_Closing[TEAM LEADER]), "ALL")
+
+// ---------------------------------------------
+MEASURE 'BUSINESS LEAD DISPLAY' =
+"BUSINESS LEAD : " & IF(HASONEVALUE(Order_Closing[BUSINESS LEAD]), SELECTEDVALUE(Order_Closing[BUSINESS LEAD]), "ALL")
+

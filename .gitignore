@@ -1,0 +1,7 @@
+# Never commit Power BI data or local settings
+*.pbix
+*.abf
+**/.pbi/
+*.xlsx
+*.xls
+*.csv
